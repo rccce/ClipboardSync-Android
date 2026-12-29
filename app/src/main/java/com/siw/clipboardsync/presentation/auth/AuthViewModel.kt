@@ -65,14 +65,8 @@ class AuthViewModel @Inject constructor(
                 val result = authRepository.register(email, password)
                 
                 if (result.isSuccess) {
-                    // After successful registration, register device
-                    val deviceId = DeviceUtils.generateDeviceId(context)
-                    val deviceName = DeviceUtils.getDeviceName()
-                    val osVersion = DeviceUtils.getOsVersion()
-                    val appVersion = DeviceUtils.getAppVersion(context)
-                    deviceRepository.registerDevice(deviceId, deviceName, osVersion, appVersion)
-                    
-                    _uiState.value = _uiState.value.copy(isLoading = false, isSuccess = true)
+                    // The register token carries no device ID, so log in to get one
+                    login(email, password)
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
