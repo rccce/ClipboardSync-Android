@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.data.repository
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import com.siw.clipboardsync.data.local.TokenManager
 import com.siw.clipboardsync.data.model.*
 import com.siw.clipboardsync.data.network.ApiService
@@ -46,7 +48,7 @@ class AuthRepository @Inject constructor(
                     errorMessage = parseErrorBody(response.errorBody()?.string())
                 }
                 
-                Result.failure(Exception(errorMessage ?: "Registration failed"))
+                Result.failure(Exception(errorMessage ?: str(R.string.registration_failed)))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -84,7 +86,7 @@ class AuthRepository @Inject constructor(
                     errorMessage = parseErrorBody(response.errorBody()?.string())
                 }
                 
-                Result.failure(Exception(errorMessage ?: "Login failed"))
+                Result.failure(Exception(errorMessage ?: str(R.string.login_failed)))
             }
         } catch (e: Exception) {
             Result.failure(e)

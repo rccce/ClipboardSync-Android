@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.monitor.error
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -36,19 +38,19 @@ class ErrorNotificationManager @Inject constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val errorChannel = NotificationChannel(
                 CHANNEL_ID_ERROR,
-                "Clipboard Monitoring Errors",
+                str(R.string.monitoring_errors),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifications for clipboard monitoring errors and issues"
+                description = str(R.string.clipboard_monitoring_errors)
                 enableVibration(true)
             }
             
             val recoveryChannel = NotificationChannel(
                 CHANNEL_ID_RECOVERY,
-                "Clipboard Recovery",
+                str(R.string.monitoring_recovery),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Notifications for clipboard monitoring recovery status"
+                description = str(R.string.clipboard_monitoring_recovery_status)
             }
             
             val systemNotificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -68,16 +70,16 @@ class ErrorNotificationManager @Inject constructor(
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ERROR)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Root Access Lost")
-            .setContentText("Clipboard monitoring switched to alternative method")
+            .setContentTitle(str(R.string.root_access_lost))
+            .setContentText(str(R.string.switched_to_another_monitoring_method))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("Root access was lost. Clipboard monitoring has automatically switched to accessibility service mode. Some features may be limited."))
+                .bigText(str(R.string.root_access_was_lost_monitoring)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .addAction(
                 android.R.drawable.ic_menu_preferences,
-                "Open Settings",
+                str(R.string.open_settings),
                 pendingIntent
             )
             .build()
@@ -96,16 +98,16 @@ class ErrorNotificationManager @Inject constructor(
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ERROR)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Accessibility Permission Required")
-            .setContentText("Enable accessibility service for clipboard monitoring")
+            .setContentTitle(str(R.string.accessibility_permission_required))
+            .setContentText(str(R.string.enable_the_accessibility_service))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("ClipboardSync needs accessibility service permission to monitor clipboard changes. Tap to open accessibility settings."))
+                .bigText(str(R.string.tap_to_open_accessibility_settings)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(settingsPendingIntent)
             .setAutoCancel(true)
             .addAction(
                 android.R.drawable.ic_menu_preferences,
-                "Open Accessibility Settings",
+                str(R.string.open_accessibility_settings),
                 settingsPendingIntent
             )
             .build()
@@ -126,16 +128,16 @@ class ErrorNotificationManager @Inject constructor(
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ERROR)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Notification Permission Required")
-            .setContentText("Enable notifications for clipboard monitoring status")
+            .setContentTitle(str(R.string.notification_permission_required))
+            .setContentText(str(R.string.enable_notifications_to_see_status))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("ClipboardSync needs notification permission to show monitoring status and error alerts. Tap to open notification settings."))
+                .bigText(str(R.string.tap_to_open_notification_settings)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(settingsPendingIntent)
             .setAutoCancel(true)
             .addAction(
                 android.R.drawable.ic_menu_preferences,
-                "Open Notification Settings",
+                str(R.string.open_notification_settings),
                 settingsPendingIntent
             )
             .build()
@@ -154,10 +156,10 @@ class ErrorNotificationManager @Inject constructor(
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ERROR)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Foreground Service Permission Required")
-            .setContentText("Background clipboard monitoring requires foreground service permission")
+            .setContentTitle(str(R.string.foreground_service_permission_required))
+            .setContentText(str(R.string.needed_for_background_monitoring))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("To monitor clipboard changes in the background, ClipboardSync needs foreground service permission. This ensures reliable clipboard synchronization."))
+                .bigText(str(R.string.the_foreground_service_permission_keeps)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -177,10 +179,10 @@ class ErrorNotificationManager @Inject constructor(
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ERROR)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("System Hook Failed")
-            .setContentText("Switched to alternative monitoring method")
+            .setContentTitle(str(R.string.system_hook_failed))
+            .setContentText(str(R.string.switched_to_another_monitoring_method))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("System-level clipboard hooks failed to initialize. Clipboard monitoring has switched to an alternative method automatically."))
+                .bigText(str(R.string.system_hooks_could_not_start)))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -203,10 +205,10 @@ class ErrorNotificationManager @Inject constructor(
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ERROR)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("Clipboard Content Too Large")
-            .setContentText("Content size: ${contentSizeMB}MB, limit: ${maxSizeMB}MB")
+            .setContentTitle(str(R.string.content_too_large))
+            .setContentText(str(R.string.size_mb_limit_mb, contentSizeMB, maxSizeMB))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("The clipboard content (${contentSizeMB}MB) exceeds the maximum size limit (${maxSizeMB}MB) and cannot be synchronized. Consider copying smaller content."))
+                .bigText(str(R.string.the_content_mb_exceeds_the, contentSizeMB, maxSizeMB)))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -226,10 +228,10 @@ class ErrorNotificationManager @Inject constructor(
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ERROR)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("Clipboard Monitoring Error")
-            .setContentText("An unexpected error occurred")
+            .setContentTitle(str(R.string.monitoring_error))
+            .setContentText(str(R.string.something_went_wrong))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("Clipboard monitoring encountered an error: $errorMessage. Attempting to recover automatically."))
+                .bigText(str(R.string.monitoring_error_trying_to_recover, errorMessage)))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -249,16 +251,16 @@ class ErrorNotificationManager @Inject constructor(
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ERROR)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("Clipboard Monitoring Unavailable")
-            .setContentText("No monitoring methods available")
+            .setContentTitle(str(R.string.monitoring_unavailable))
+            .setContentText(str(R.string.no_monitoring_method_available))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("All clipboard monitoring methods have failed. Please check permissions and device settings, then restart the app."))
+                .bigText(str(R.string.all_methods_failed_check_permissions)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .addAction(
                 android.R.drawable.ic_menu_revert,
-                "Open App",
+                str(R.string.open_app),
                 pendingIntent
             )
             .build()
@@ -268,17 +270,17 @@ class ErrorNotificationManager @Inject constructor(
     
     fun showRecoverySuccessNotification(method: MonitoringMethod) {
         val methodName = when (method) {
-            MonitoringMethod.XPOSED_HOOKS -> "Xposed Framework"
+            MonitoringMethod.XPOSED_HOOKS -> str(R.string.xposed)
             MonitoringMethod.SHIZUKU -> "Shizuku"
-            MonitoringMethod.FOREGROUND_SYNC -> "Foreground Sync"
+            MonitoringMethod.FOREGROUND_SYNC -> str(R.string.foreground_sync)
         }
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_RECOVERY)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Clipboard Monitoring Recovered")
-            .setContentText("Now using: $methodName")
+            .setContentTitle(str(R.string.monitoring_recovered))
+            .setContentText(str(R.string.now_using, methodName))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("Clipboard monitoring has been successfully restored using $methodName. Synchronization is now active."))
+                .bigText(str(R.string.monitoring_restored_using, methodName)))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .build()
@@ -304,23 +306,23 @@ class ErrorNotificationManager @Inject constructor(
         )
         
         val methodName = when (lastMethod) {
-            MonitoringMethod.XPOSED_HOOKS -> "Xposed Framework"
+            MonitoringMethod.XPOSED_HOOKS -> str(R.string.xposed)
             MonitoringMethod.SHIZUKU -> "Shizuku"
-            MonitoringMethod.FOREGROUND_SYNC -> "Foreground Sync"
+            MonitoringMethod.FOREGROUND_SYNC -> str(R.string.foreground_sync)
         }
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ERROR)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("Persistent Clipboard Monitoring Issues")
-            .setContentText("$errorCount consecutive errors detected")
+            .setContentTitle(str(R.string.repeated_monitoring_errors))
+            .setContentText(str(R.string.errors_in_a_row, errorCount))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("Clipboard monitoring has encountered $errorCount consecutive errors using $methodName. Last error: ${lastError.getUserFriendlyMessage()}. Please check your device settings or restart the app."))
+                .bigText(str(R.string.errors_in_a_row_using, errorCount, methodName, lastError.getUserFriendlyMessage())))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .addAction(
                 android.R.drawable.ic_menu_revert,
-                "Open App",
+                str(R.string.open_app),
                 pendingIntent
             )
             .build()
@@ -339,16 +341,16 @@ class ErrorNotificationManager @Inject constructor(
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ERROR)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("Recovery Failed")
-            .setContentText("Unable to restore clipboard monitoring")
+            .setContentTitle(str(R.string.recovery_failed))
+            .setContentText(str(R.string.unable_to_restore_monitoring))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("Failed to recover clipboard monitoring after multiple attempts. Please manually restart the service or check app permissions."))
+                .bigText(str(R.string.please_restart_the_service_or)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .addAction(
                 android.R.drawable.ic_menu_revert,
-                "Open App",
+                str(R.string.open_app),
                 pendingIntent
             )
             .build()

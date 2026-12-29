@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.presentation.auth
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,13 +47,13 @@ class AuthViewModel @Inject constructor(
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        errorMessage = result.exceptionOrNull()?.message ?: "Login failed"
+                        errorMessage = result.exceptionOrNull()?.message ?: str(R.string.login_failed)
                     )
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = e.message ?: "An error occurred"
+                    errorMessage = e.message ?: str(R.string.something_went_wrong)
                 )
             }
         }
@@ -70,13 +72,13 @@ class AuthViewModel @Inject constructor(
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        errorMessage = result.exceptionOrNull()?.message ?: "Registration failed"
+                        errorMessage = result.exceptionOrNull()?.message ?: str(R.string.registration_failed)
                     )
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = e.message ?: "An error occurred"
+                    errorMessage = e.message ?: str(R.string.something_went_wrong)
                 )
             }
         }

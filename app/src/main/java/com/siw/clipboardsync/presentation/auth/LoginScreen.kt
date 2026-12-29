@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.presentation.auth
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -51,7 +53,7 @@ fun LoginScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email") },
+            label = { Text(str(R.string.email)) },
             leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
@@ -63,11 +65,11 @@ fun LoginScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Password") },
+            label = { Text(str(R.string.password)) },
             leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
             trailingIcon = {
                 TextButton(onClick = { passwordVisible = !passwordVisible }) {
-                    Text(if (passwordVisible) "Hide" else "Show")
+                    Text(if (passwordVisible) str(R.string.hide) else str(R.string.show))
                 }
             },
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -92,7 +94,7 @@ fun LoginScreen(
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             } else {
-                Text("Login")
+                Text(str(R.string.log_in))
             }
         }
         
@@ -102,7 +104,7 @@ fun LoginScreen(
             onClick = onNavigateToRegister,
             enabled = !uiState.isLoading
         ) {
-            Text("Don't have an account? Register")
+            Text(str(R.string.no_account_register))
         }
         
         uiState.errorMessage?.let { error ->

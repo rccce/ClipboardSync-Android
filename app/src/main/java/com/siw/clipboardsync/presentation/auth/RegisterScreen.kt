@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.presentation.auth
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -51,7 +53,7 @@ fun RegisterScreen(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Create Account",
+            text = str(R.string.create_account),
             style = MaterialTheme.typography.headlineLarge,
             modifier = Modifier.padding(bottom = 32.dp)
         )
@@ -59,7 +61,7 @@ fun RegisterScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email") },
+            label = { Text(str(R.string.email)) },
             leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
@@ -71,11 +73,11 @@ fun RegisterScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Password") },
+            label = { Text(str(R.string.password)) },
             leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
             trailingIcon = {
                 TextButton(onClick = { passwordVisible = !passwordVisible }) {
-                    Text(if (passwordVisible) "Hide" else "Show")
+                    Text(if (passwordVisible) str(R.string.hide) else str(R.string.show))
                 }
             },
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -90,11 +92,11 @@ fun RegisterScreen(
         OutlinedTextField(
             value = confirmPassword,
             onValueChange = { confirmPassword = it },
-            label = { Text("Confirm Password") },
+            label = { Text(str(R.string.confirm_password)) },
             leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
             trailingIcon = {
                 TextButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
-                    Text(if (confirmPasswordVisible) "Hide" else "Show")
+                    Text(if (confirmPasswordVisible) str(R.string.hide) else str(R.string.show))
                 }
             },
             visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -104,7 +106,7 @@ fun RegisterScreen(
             isError = confirmPassword.isNotBlank() && password != confirmPassword,
             supportingText = {
                 if (confirmPassword.isNotBlank() && password != confirmPassword) {
-                    Text("Passwords do not match", color = MaterialTheme.colorScheme.error)
+                    Text(str(R.string.passwords_do_not_match), color = MaterialTheme.colorScheme.error)
                 }
             }
         )
@@ -125,7 +127,7 @@ fun RegisterScreen(
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             } else {
-                Text("Register")
+                Text(str(R.string.register))
             }
         }
         
@@ -135,7 +137,7 @@ fun RegisterScreen(
             onClick = onNavigateToLogin,
             enabled = !uiState.isLoading
         ) {
-            Text("Already have an account? Login")
+            Text(str(R.string.already_have_an_account_log))
         }
         
         uiState.errorMessage?.let { error ->

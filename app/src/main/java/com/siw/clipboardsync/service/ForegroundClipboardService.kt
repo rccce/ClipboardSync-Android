@@ -1,5 +1,6 @@
 package com.siw.clipboardsync.service
 
+import com.siw.clipboardsync.utils.str
 import android.app.*
 import android.content.Context
 import android.content.Intent
@@ -154,13 +155,13 @@ class ForegroundClipboardService : Service(), DefaultLifecycleObserver {
     // Lifecycle observer methods
     override fun onStart(owner: LifecycleOwner) {
         isAppInForeground = true
-        updateNotification("Monitoring clipboard (app active)")
+        updateNotification(str(R.string.monitoring_clipboard_app_open))
         Log.d(TAG, "App moved to foreground")
     }
     
     override fun onStop(owner: LifecycleOwner) {
         isAppInForeground = false
-        updateNotification("Monitoring clipboard in background")
+        updateNotification(str(R.string.monitoring_clipboard_in_background))
         Log.d(TAG, "App moved to background")
     }
     
@@ -175,7 +176,7 @@ class ForegroundClipboardService : Service(), DefaultLifecycleObserver {
         
         try {
             // Start foreground service with notification
-            val notification = createNotification("Starting clipboard monitoring...")
+            val notification = createNotification(str(R.string.starting_clipboard_monitoring))
             
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(
@@ -269,7 +270,7 @@ class ForegroundClipboardService : Service(), DefaultLifecycleObserver {
     private fun attemptAutoRestart(error: Throwable) {
         if (restartAttempts >= MAX_RESTART_ATTEMPTS) {
             Log.e(TAG, "Max restart attempts exceeded, giving up")
-            updateNotification("Service failed - manual restart required")
+            updateNotification(str(R.string.service_failed_please_restart_it))
             return
         }
         
@@ -294,10 +295,10 @@ class ForegroundClipboardService : Service(), DefaultLifecycleObserver {
      */
     private fun getMonitoringStatusText(): String {
         return when {
-            isAppInForeground -> "Monitoring clipboard (app active)"
+            isAppInForeground -> str(R.string.monitoring_clipboard_app_open)
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> 
-                "Monitoring clipboard in background (Android 10+)"
-            else -> "Monitoring clipboard in background"
+                str(R.string.monitoring_clipboard_in_background)
+            else -> str(R.string.monitoring_clipboard_in_background)
         }
     }
     
@@ -308,10 +309,10 @@ class ForegroundClipboardService : Service(), DefaultLifecycleObserver {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Foreground Clipboard Monitoring",
+                str(R.string.foreground_monitoring),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Persistent clipboard monitoring service"
+                description = str(R.string.persistent_clipboard_monitoring)
                 setShowBadge(false)
                 enableVibration(false)
                 setSound(null, null)
@@ -352,14 +353,14 @@ class ForegroundClipboardService : Service(), DefaultLifecycleObserver {
         )
         
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("ClipboardSync - Foreground Monitor")
+            .setContentTitle(str(R.string.clipboardsync_monitoring))
             .setContentText(contentText)
             .setSmallIcon(R.drawable.ic_clipboard_sync)
             .setOngoing(true)
             .setContentIntent(mainPendingIntent)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(android.R.drawable.ic_media_pause, "Stop", stopPendingIntent)
-            .addAction(android.R.drawable.ic_menu_rotate, "Restart", restartPendingIntent)
+            .addAction(android.R.drawable.ic_media_pause, str(R.string.stop), stopPendingIntent)
+            .addAction(android.R.drawable.ic_menu_rotate, str(R.string.restart), restartPendingIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()

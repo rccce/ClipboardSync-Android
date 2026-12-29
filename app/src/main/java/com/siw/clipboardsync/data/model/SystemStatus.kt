@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.data.model
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import com.siw.clipboardsync.manager.ClipboardSyncManager
 import com.siw.clipboardsync.monitor.model.MonitoringMethod
 import com.siw.clipboardsync.monitor.model.RootCapabilities
@@ -31,10 +33,10 @@ data class RootStatus(
 ) {
     val statusText: String
         get() = when {
-            !isRooted -> "Not Rooted"
-            !isRootAccessible -> "Root Detected (Not Accessible)"
-            canUseSystemLevelMonitoring -> "Root Available (System Access)"
-            else -> "Root Available (Limited Access)"
+            !isRooted -> str(R.string.not_rooted)
+            !isRootAccessible -> str(R.string.root_detected_not_accessible)
+            canUseSystemLevelMonitoring -> str(R.string.root_available_system_access)
+            else -> str(R.string.root_available_limited)
         }
     
     val statusColor: SystemStatusColor
@@ -62,11 +64,11 @@ data class MonitoringStatus(
 ) {
     val statusText: String
         get() = when {
-            !isMonitoring -> "Not Monitoring"
-            currentMethod == MonitoringMethod.XPOSED_HOOKS -> "Xposed Hooks Active (Background Sync)"
-            currentMethod == MonitoringMethod.SHIZUKU -> "Shizuku Active (Background Sync)"
-            currentMethod == MonitoringMethod.FOREGROUND_SYNC -> "Foreground Sync Active"
-            else -> "Unknown Method"
+            !isMonitoring -> str(R.string.not_monitoring)
+            currentMethod == MonitoringMethod.XPOSED_HOOKS -> str(R.string.xposed_active_background_sync)
+            currentMethod == MonitoringMethod.SHIZUKU -> str(R.string.shizuku_active_background_sync)
+            currentMethod == MonitoringMethod.FOREGROUND_SYNC -> str(R.string.foreground_sync_active)
+            else -> str(R.string.unknown_method)
         }
     
     val statusColor: SystemStatusColor
@@ -92,11 +94,11 @@ data class ConnectionStatus(
 ) {
     val statusText: String
         get() = when (syncStatus) {
-            ClipboardSyncManager.SyncStatus.CONNECTED -> "Connected"
-            ClipboardSyncManager.SyncStatus.CONNECTING -> "Connecting..."
-            ClipboardSyncManager.SyncStatus.SYNCING -> "Syncing..."
-            ClipboardSyncManager.SyncStatus.ERROR -> "Error"
-            ClipboardSyncManager.SyncStatus.DISCONNECTED -> "Disconnected"
+            ClipboardSyncManager.SyncStatus.CONNECTED -> str(R.string.connected)
+            ClipboardSyncManager.SyncStatus.CONNECTING -> str(R.string.connecting)
+            ClipboardSyncManager.SyncStatus.SYNCING -> str(R.string.syncing)
+            ClipboardSyncManager.SyncStatus.ERROR -> str(R.string.error)
+            ClipboardSyncManager.SyncStatus.DISCONNECTED -> str(R.string.disconnected)
         }
     
     val statusColor: SystemStatusColor
@@ -125,11 +127,11 @@ data class BatteryOptimizationStatus(
     
     val statusText: String
         get() = when {
-            isIgnoringBatteryOptimizations -> "Battery Optimization Disabled"
-            isBatteryOptimizationDisabled -> "System Battery Optimization Disabled"
-            powerSaveMode == PowerSaveMode.POWER_SAVE -> "Power Save Mode Active"
-            powerSaveMode == PowerSaveMode.ULTRA_POWER_SAVE -> "Ultra Power Save Mode Active"
-            else -> "Battery Optimization Enabled"
+            isIgnoringBatteryOptimizations -> str(R.string.battery_optimization_disabled)
+            isBatteryOptimizationDisabled -> str(R.string.system_battery_optimization_disabled)
+            powerSaveMode == PowerSaveMode.POWER_SAVE -> str(R.string.power_save_mode_on)
+            powerSaveMode == PowerSaveMode.ULTRA_POWER_SAVE -> str(R.string.ultra_power_save_mode_on)
+            else -> str(R.string.battery_optimization_enabled)
         }
     
     val statusColor: SystemStatusColor
@@ -155,9 +157,9 @@ data class PermissionStatus(
 ) {
     val statusText: String
         get() = when {
-            hasRequiredPermissions -> "All Permissions Granted"
-            missingPermissions.size == 1 -> "1 Permission Missing"
-            else -> "${missingPermissions.size} Permissions Missing"
+            hasRequiredPermissions -> str(R.string.all_permissions_granted)
+            missingPermissions.size == 1 -> str(R.string.n_1_permission_missing)
+            else -> str(R.string.permissions_missing, missingPermissions.size)
         }
     
     val statusColor: SystemStatusColor
@@ -179,10 +181,10 @@ data class ShizukuStatus(
 ) {
     val statusText: String
         get() = when {
-            !isInstalled -> "Shizuku Not Installed"
-            !isRunning -> "Shizuku Not Running"
-            !hasPermission -> "Permission Not Granted"
-            else -> "Shizuku Ready (v$version)"
+            !isInstalled -> str(R.string.shizuku_not_installed)
+            !isRunning -> str(R.string.shizuku_not_running)
+            !hasPermission -> str(R.string.permission_not_granted)
+            else -> str(R.string.shizuku_ready_v, version)
         }
     
     val statusColor: SystemStatusColor

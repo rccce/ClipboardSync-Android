@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.presentation.system
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.siw.clipboardsync.data.model.SystemStatus
@@ -39,7 +41,7 @@ class SystemStatusViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = "Failed to load system status: ${e.message}"
+                    errorMessage = str(R.string.failed_to_load_system_status, e.message)
                 )
             }
         }
@@ -58,7 +60,7 @@ class SystemStatusViewModel @Inject constructor(
                 refreshSystemStatus()
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Failed to start monitoring: ${e.message}"
+                    errorMessage = str(R.string.failed_to_start_monitoring, e.message)
                 )
             }
         }
@@ -76,7 +78,7 @@ class SystemStatusViewModel @Inject constructor(
                 refreshSystemStatus()
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Failed to stop monitoring: ${e.message}"
+                    errorMessage = str(R.string.failed_to_stop_monitoring, e.message)
                 )
             }
         }
@@ -94,7 +96,7 @@ class SystemStatusViewModel @Inject constructor(
                 refreshSystemStatus()
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Failed to connect WebSocket: ${e.message}"
+                    errorMessage = str(R.string.failed_to_connect, e.message)
                 )
             }
         }
@@ -112,7 +114,7 @@ class SystemStatusViewModel @Inject constructor(
                 refreshSystemStatus()
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Failed to disconnect WebSocket: ${e.message}"
+                    errorMessage = str(R.string.failed_to_disconnect, e.message)
                 )
             }
         }
@@ -131,12 +133,12 @@ class SystemStatusViewModel @Inject constructor(
                     refreshSystemStatus()
                 } else {
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "Failed to request battery optimization exemption"
+                        errorMessage = str(R.string.failed_to_request_battery_optimization)
                     )
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Error requesting battery optimization: ${e.message}"
+                    errorMessage = str(R.string.error_requesting_battery_optimization, e.message)
                 )
             }
         }
@@ -150,7 +152,7 @@ class SystemStatusViewModel @Inject constructor(
             systemStatusService.openAccessibilitySettings()
         } catch (e: Exception) {
             _uiState.value = _uiState.value.copy(
-                errorMessage = "Failed to open accessibility settings: ${e.message}"
+                errorMessage = str(R.string.failed_to_open_accessibility_settings, e.message)
             )
         }
     }
@@ -168,12 +170,12 @@ class SystemStatusViewModel @Inject constructor(
                     refreshSystemStatus()
                 } else {
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "Shizuku is not running. Please start Shizuku first."
+                        errorMessage = str(R.string.shizuku_is_not_running_please)
                     )
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Error requesting Shizuku permission: ${e.message}"
+                    errorMessage = str(R.string.error_requesting_shizuku_permission, e.message)
                 )
             }
         }
@@ -187,7 +189,7 @@ class SystemStatusViewModel @Inject constructor(
             systemStatusService.openShizukuApp()
         } catch (e: Exception) {
             _uiState.value = _uiState.value.copy(
-                errorMessage = "Failed to open Shizuku: ${e.message}"
+                errorMessage = str(R.string.failed_to_open_shizuku, e.message)
             )
         }
     }

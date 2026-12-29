@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.data.repository
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import com.siw.clipboardsync.data.model.ClipboardItem
 import com.siw.clipboardsync.data.model.ClipboardSyncRequest
 import com.siw.clipboardsync.data.network.ApiService
@@ -33,9 +35,9 @@ class ClipboardRepository @Inject constructor(
                 Result.success(clipboardItem)
             } else {
                 val errorMessage = if (response.isSuccessful) {
-                    response.body()?.error ?: response.body()?.message ?: "同步失败"
+                    response.body()?.error ?: response.body()?.message ?: str(R.string.sync_failed_2)
                 } else {
-                    ApiErrorParser.parseError(response, "同步失败")
+                    ApiErrorParser.parseError(response, str(R.string.sync_failed_2))
                 }
                 Result.failure(Exception(errorMessage))
             }
@@ -53,9 +55,9 @@ class ClipboardRepository @Inject constructor(
                 Result.success(clipboardItem)
             } else {
                 val errorMessage = if (response.isSuccessful) {
-                    response.body()?.error ?: response.body()?.message ?: "获取最新剪贴板失败"
+                    response.body()?.error ?: response.body()?.message ?: str(R.string.could_not_get_the_latest)
                 } else {
-                    ApiErrorParser.parseError(response, "获取最新剪贴板失败")
+                    ApiErrorParser.parseError(response, str(R.string.could_not_get_the_latest))
                 }
                 Result.failure(Exception(errorMessage))
             }
@@ -73,9 +75,9 @@ class ClipboardRepository @Inject constructor(
                 Result.success(history)
             } else {
                 val errorMessage = if (response.isSuccessful) {
-                    response.body()?.error ?: response.body()?.message ?: "获取剪贴板历史失败"
+                    response.body()?.error ?: response.body()?.message ?: str(R.string.could_not_load_history)
                 } else {
-                    ApiErrorParser.parseError(response, "获取剪贴板历史失败")
+                    ApiErrorParser.parseError(response, str(R.string.could_not_load_history))
                 }
                 Result.failure(Exception(errorMessage))
             }
@@ -91,7 +93,7 @@ class ClipboardRepository @Inject constructor(
             if (response.isSuccessful) {
                 Result.success(Unit)
             } else {
-                val errorMessage = ApiErrorParser.parseError(response, "删除剪贴板项失败")
+                val errorMessage = ApiErrorParser.parseError(response, str(R.string.could_not_delete_item))
                 Result.failure(Exception(errorMessage))
             }
         } catch (e: Exception) {

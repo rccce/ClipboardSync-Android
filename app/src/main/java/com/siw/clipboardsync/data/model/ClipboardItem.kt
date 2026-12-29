@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.data.model
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import com.google.gson.annotations.SerializedName
 
 data class ClipboardItem(
@@ -33,7 +35,7 @@ data class ClipboardItem(
     fun isText(): Boolean = contentType == "text"
     
     // 获取显示用的设备名称
-    fun getDisplayDeviceName(): String = deviceName ?: "Unknown Device"
+    fun getDisplayDeviceName(): String = deviceName ?: str(R.string.unknown_device)
 }
 
 data class ClipboardSyncRequest(

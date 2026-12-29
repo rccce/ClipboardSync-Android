@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.data.repository
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -97,10 +99,10 @@ class FileRepository @Inject constructor(
                     Result.success(uploadResponse)
                 } else {
                     Log.e(TAG, "Upload response invalid: success=${apiResponse?.success}, data=${apiResponse?.data}")
-                    Result.failure(Exception(apiResponse?.error ?: "上传响应无效"))
+                    Result.failure(Exception(apiResponse?.error ?: str(R.string.invalid_upload_response)))
                 }
             } else {
-                val errorMessage = ApiErrorParser.parseError(response, "文件上传失败")
+                val errorMessage = ApiErrorParser.parseError(response, str(R.string.file_upload_failed))
                 Log.e(TAG, "Upload failed: ${response.code()} - $errorMessage")
                 Result.failure(Exception(errorMessage))
             }
@@ -150,7 +152,7 @@ class FileRepository @Inject constructor(
                         lastException = Exception("Empty response body")
                     }
                 } else {
-                    lastException = Exception(ApiErrorParser.parseError(response, "文件下载失败"))
+                    lastException = Exception(ApiErrorParser.parseError(response, str(R.string.file_download_failed)))
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Download attempt ${attempt + 1} failed", e)
@@ -227,10 +229,10 @@ class FileRepository @Inject constructor(
                     Log.d(TAG, "File synced to clipboard: ${syncResponse.data.id}")
                     Result.success(syncResponse.data)
                 } else {
-                    Result.failure(Exception(syncResponse?.error ?: syncResponse?.message ?: "同步失败"))
+                    Result.failure(Exception(syncResponse?.error ?: syncResponse?.message ?: str(R.string.sync_failed_2)))
                 }
             } else {
-                val errorMessage = ApiErrorParser.parseError(response, "文件同步失败")
+                val errorMessage = ApiErrorParser.parseError(response, str(R.string.file_sync_failed_2))
                 Log.e(TAG, "Sync failed: ${response.code()} - $errorMessage")
                 Result.failure(Exception(errorMessage))
             }

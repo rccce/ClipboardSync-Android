@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.manager
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -50,7 +52,7 @@ class FileSyncManager @Inject constructor(
             // 获取文件信息
             val fileInfo = fileValidator.getFileInfo(uri)
             if (fileInfo == null) {
-                _transferState.value = FileTransferState.Error("unknown", "无法读取文件")
+                _transferState.value = FileTransferState.Error("unknown", str(R.string.cannot_read_file))
                 return@withContext Result.failure(Exception("Cannot read file"))
             }
             
@@ -66,25 +68,25 @@ class FileSyncManager @Inject constructor(
                     Log.d(TAG, "File validation passed")
                 }
                 is FileValidationResult.FileTooLarge -> {
-                    val error = "文件过大: ${formatFileSize(validationResult.actualSize)} > ${formatFileSize(validationResult.maxSize)}"
+                    val error = str(R.string.file_too_large, formatFileSize(validationResult.actualSize), formatFileSize(validationResult.maxSize))
                     Log.w(TAG, error)
                     _transferState.value = FileTransferState.Error(fileName, error)
                     return@withContext Result.failure(Exception(error))
                 }
                 is FileValidationResult.TypeNotAllowed -> {
-                    val error = "不支持的文件类型: ${validationResult.mimeType}"
+                    val error = str(R.string.unsupported_file_type, validationResult.mimeType)
                     Log.w(TAG, error)
                     _transferState.value = FileTransferState.Error(fileName, error)
                     return@withContext Result.failure(Exception(error))
                 }
                 is FileValidationResult.FileNotFound -> {
-                    val error = "文件不存在"
+                    val error = str(R.string.file_not_found)
                     Log.w(TAG, error)
                     _transferState.value = FileTransferState.Error(fileName, error)
                     return@withContext Result.failure(Exception(error))
                 }
                 is FileValidationResult.ReadError -> {
-                    val error = "读取文件失败: ${validationResult.error}"
+                    val error = str(R.string.failed_to_read_file, validationResult.error)
                     Log.w(TAG, error)
                     _transferState.value = FileTransferState.Error(fileName, error)
                     return@withContext Result.failure(Exception(error))
@@ -94,7 +96,7 @@ class FileSyncManager @Inject constructor(
             // 计算校验和
             val checksum = ChecksumUtils.calculateChecksum(context, uri)
             if (checksum == null) {
-                _transferState.value = FileTransferState.Error(fileName, "计算校验和失败")
+                _transferState.value = FileTransferState.Error(fileName, str(R.string.checksum_failed))
                 return@withContext Result.failure(Exception("Failed to calculate checksum"))
             }
             
@@ -105,7 +107,7 @@ class FileSyncManager @Inject constructor(
             }
             
             if (uploadResult.isFailure) {
-                val error = uploadResult.exceptionOrNull()?.message ?: "上传失败"
+                val error = uploadResult.exceptionOrNull()?.message ?: str(R.string.upload_failed)
                 _transferState.value = FileTransferState.Error(fileName, error)
                 return@withContext Result.failure(uploadResult.exceptionOrNull() ?: Exception(error))
             }
@@ -126,7 +128,7 @@ class FileSyncManager @Inject constructor(
                 _transferState.value = FileTransferState.Success(fileName)
                 Log.d(TAG, "File synced to clipboard successfully")
             } else {
-                val error = syncResult.exceptionOrNull()?.message ?: "同步失败"
+                val error = syncResult.exceptionOrNull()?.message ?: str(R.string.sync_failed_2)
                 _transferState.value = FileTransferState.Error(fileName, error)
             }
             
@@ -134,7 +136,7 @@ class FileSyncManager @Inject constructor(
             
         } catch (e: Exception) {
             Log.e(TAG, "Error uploading and syncing file", e)
-            _transferState.value = FileTransferState.Error("unknown", e.message ?: "未知错误")
+            _transferState.value = FileTransferState.Error("unknown", e.message ?: str(R.string.unknown_error))
             Result.failure(e)
         }
     }
@@ -149,7 +151,7 @@ class FileSyncManager @Inject constructor(
         val downloadUrl = resolveDownloadUrl(clipboardItem)
         
         if (downloadUrl == null) {
-            _transferState.value = FileTransferState.Error(fileName, "文件下载地址为空")
+            _transferState.value = FileTransferState.Error(fileName, str(R.string.file_has_no_download_address))
             return@withContext Result.failure(Exception("Download URL is empty"))
         }
         
@@ -161,7 +163,7 @@ class FileSyncManager @Inject constructor(
             val maxFileSize = systemConfigManager.getMaxFileSize()
             
             if (fileSize > maxFileSize) {
-                val error = "文件过大: ${formatFileSize(fileSize)} > ${formatFileSize(maxFileSize)}"
+                val error = str(R.string.file_too_large, formatFileSize(fileSize), formatFileSize(maxFileSize))
                 Log.w(TAG, error)
                 _transferState.value = FileTransferState.Error(fileName, error)
                 return@withContext Result.failure(Exception(error))
@@ -185,7 +187,7 @@ class FileSyncManager @Inject constructor(
                 _transferState.value = FileTransferState.Success(fileName)
                 Log.d(TAG, "File downloaded successfully: ${downloadResult.getOrNull()}")
             } else {
-                val error = downloadResult.exceptionOrNull()?.message ?: "下载失败"
+                val error = downloadResult.exceptionOrNull()?.message ?: str(R.string.download_failed_2)
                 _transferState.value = FileTransferState.Error(fileName, error)
             }
             
@@ -193,7 +195,7 @@ class FileSyncManager @Inject constructor(
             
         } catch (e: Exception) {
             Log.e(TAG, "Error downloading file", e)
-            _transferState.value = FileTransferState.Error(fileName, e.message ?: "未知错误")
+            _transferState.value = FileTransferState.Error(fileName, e.message ?: str(R.string.unknown_error))
             Result.failure(e)
         }
     }

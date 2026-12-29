@@ -1,5 +1,6 @@
 package com.siw.clipboardsync.service
 
+import com.siw.clipboardsync.utils.str
 import android.app.*
 import android.content.BroadcastReceiver
 import android.content.ClipboardManager
@@ -246,7 +247,7 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
                 
                 override fun onLost(network: Network) {
                     Log.w(TAG, "Network lost")
-                    updateNotification("网络断开，等待重连...")
+                    updateNotification(str(R.string.offline_waiting_to_reconnect))
                 }
                 
                 override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
@@ -339,7 +340,7 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
         if (isMonitoring) return
         
         isMonitoring = true
-        startForeground(NOTIFICATION_ID, createNotification("Initializing..."))
+        startForeground(NOTIFICATION_ID, createNotification(str(R.string.starting)))
         
         // Initialize clipboard state
         initializeClipboardState()
@@ -389,7 +390,7 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
                 
             } catch (e: Exception) {
                 Log.e(TAG, "Manual sync failed", e)
-                updateNotification("同步失败: ${e.message?.take(30)}")
+                updateNotification(str(R.string.sync_failed, e.message?.take(30)))
                 delay(2000)
                 updateNotificationForMethod(currentMonitoringMethod)
             }
@@ -405,7 +406,7 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
             val clipData = clipboardManager.primaryClip
             if (clipData == null || clipData.itemCount == 0) {
                 Log.d(TAG, "No clipboard data for manual sync")
-                updateNotification("剪贴板为空")
+                updateNotification(str(R.string.clipboard_is_empty))
                 delay(2000)
                 updateNotificationForMethod(currentMonitoringMethod)
                 return
@@ -414,7 +415,7 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
             val content = ClipboardUtils.extractTextContent(clipData)
             if (content.isNullOrBlank()) {
                 Log.d(TAG, "No text content in clipboard")
-                updateNotification("剪贴板无文本内容")
+                updateNotification(str(R.string.no_text_in_clipboard))
                 delay(2000)
                 updateNotificationForMethod(currentMonitoringMethod)
                 return
@@ -428,29 +429,29 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
                     // Update hash after successful sync
                     lastClipboardHash = DeviceUtils.generateContentHash(content)
                     Log.d(TAG, "Manual sync completed successfully")
-                    updateNotification("已同步")
+                    updateNotification(str(R.string.synced))
                     delay(2000)
                     updateNotificationForMethod(currentMonitoringMethod)
                 } else {
                     Log.w(TAG, "Manual sync failed: ${result.exceptionOrNull()?.message}")
-                    updateNotification("同步失败")
+                    updateNotification(str(R.string.sync_failed_2))
                     delay(2000)
                     updateNotificationForMethod(currentMonitoringMethod)
                 }
             } else {
                 Log.d(TAG, "Content filtered out from sync")
-                updateNotification("内容被过滤")
+                updateNotification(str(R.string.content_filtered))
                 delay(2000)
                 updateNotificationForMethod(currentMonitoringMethod)
             }
         } catch (e: SecurityException) {
             Log.w(TAG, "Clipboard access denied: ${e.message}")
-            updateNotification("无法访问剪贴板")
+            updateNotification(str(R.string.cannot_access_clipboard))
             delay(2000)
             updateNotificationForMethod(currentMonitoringMethod)
         } catch (e: Exception) {
             Log.e(TAG, "Error in manual sync", e)
-            updateNotification("同步失败: ${e.message?.take(20)}")
+            updateNotification(str(R.string.sync_failed, e.message?.take(20)))
             delay(2000)
             updateNotificationForMethod(currentMonitoringMethod)
         }
@@ -603,7 +604,7 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
                             val result = clipboardSyncManager.syncLocalClipboard(content, "text")
                             if (result.isSuccess) {
                                 Log.d(TAG, "Clipboard synced successfully")
-                                updateNotification("已同步")
+                                updateNotification(str(R.string.synced))
                                 delay(2000)
                                 updateNotificationForMethod(currentMonitoringMethod)
                             } else {
@@ -637,7 +638,7 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
             
             lastClipboardHash = uriHash
             Log.i(TAG, "File detected in clipboard: $uri")
-            updateNotification("检测到文件，正在上传...")
+            updateNotification(str(R.string.file_detected_uploading))
             
             // Use FileSyncManager to upload
             val result = fileSyncManager.uploadAndSyncFile(uri)
@@ -645,19 +646,19 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
             if (result.isSuccess) {
                 val item = result.getOrNull()
                 Log.d(TAG, "File synced successfully: ${item?.fileName}")
-                updateNotification("文件已同步: ${item?.fileName ?: "unknown"}")
+                updateNotification(str(R.string.file_synced, item?.fileName ?: "unknown"))
                 delay(3000)
                 updateNotificationForMethod(currentMonitoringMethod)
             } else {
                 val error = result.exceptionOrNull()?.message ?: "Unknown error"
                 Log.w(TAG, "File sync failed: $error")
-                updateNotification("文件同步失败: ${error.take(30)}")
+                updateNotification(str(R.string.file_sync_failed, error.take(30)))
                 delay(3000)
                 updateNotificationForMethod(currentMonitoringMethod)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error handling file clipboard", e)
-            updateNotification("文件处理失败")
+            updateNotification(str(R.string.could_not_process_file))
             delay(2000)
             updateNotificationForMethod(currentMonitoringMethod)
         }
@@ -667,10 +668,10 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Clipboard Sync",
+                str(R.string.clipboard_sync),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Clipboard synchronization service"
+                description = str(R.string.clipboard_synchronization_service)
                 setShowBadge(false)
                 enableVibration(false)
                 setSound(null, null)
@@ -705,7 +706,7 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
             .setOngoing(true)
             .setContentIntent(mainPendingIntent)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(android.R.drawable.ic_media_pause, "停止", stopPendingIntent)
+            .addAction(android.R.drawable.ic_media_pause, str(R.string.stop), stopPendingIntent)
         
         // Note: "立即同步" button removed - manual sync from notification doesn't work reliably on Android 10+
         // Users can sync by switching to the app instead
@@ -721,10 +722,10 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
     
     private fun updateNotificationForMethod(method: MonitoringMethod?) {
         val text = when (method) {
-            MonitoringMethod.XPOSED_HOOKS -> "Xposed监控 (后台同步)"
-            MonitoringMethod.SHIZUKU -> "Shizuku监控 (后台同步)"
-            MonitoringMethod.FOREGROUND_SYNC -> "前台同步模式 (切换到app时同步)"
-            else -> "监控中..."
+            MonitoringMethod.XPOSED_HOOKS -> str(R.string.xposed_background_sync)
+            MonitoringMethod.SHIZUKU -> str(R.string.shizuku_background_sync)
+            MonitoringMethod.FOREGROUND_SYNC -> str(R.string.foreground_mode_syncs_when_opened)
+            else -> str(R.string.monitoring_2)
         }
         updateNotification(text)
     }

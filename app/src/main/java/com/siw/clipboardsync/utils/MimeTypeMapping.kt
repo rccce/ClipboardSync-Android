@@ -1,5 +1,6 @@
 package com.siw.clipboardsync.utils
 
+import com.siw.clipboardsync.utils.str
 import com.siw.clipboardsync.R
 
 /**
@@ -175,18 +176,18 @@ object MimeTypeMapping {
      */
     fun getDisplayName(mimeType: String): String {
         return when {
-            mimeType.startsWith("image/") -> "图片"
-            mimeType.startsWith("video/") -> "视频"
-            mimeType.startsWith("audio/") -> "音频"
-            mimeType.startsWith("text/") -> "文本"
-            mimeType.contains("pdf") -> "PDF文档"
-            mimeType.contains("word") || mimeType.contains("document") -> "Word文档"
-            mimeType.contains("excel") || mimeType.contains("spreadsheet") -> "Excel表格"
-            mimeType.contains("powerpoint") || mimeType.contains("presentation") -> "PPT演示"
+            mimeType.startsWith("image/") -> str(R.string.image)
+            mimeType.startsWith("video/") -> str(R.string.video)
+            mimeType.startsWith("audio/") -> str(R.string.audio)
+            mimeType.startsWith("text/") -> str(R.string.text)
+            mimeType.contains("pdf") -> str(R.string.mime_pdf)
+            mimeType.contains("word") || mimeType.contains("document") -> str(R.string.mime_word)
+            mimeType.contains("excel") || mimeType.contains("spreadsheet") -> str(R.string.mime_excel)
+            mimeType.contains("powerpoint") || mimeType.contains("presentation") -> str(R.string.mime_ppt)
             mimeType.contains("zip") || mimeType.contains("rar") || 
-                mimeType.contains("7z") || mimeType.contains("tar") -> "压缩文件"
-            mimeType.contains("android") || mimeType.contains("apk") -> "安装包"
-            else -> "文件"
+                mimeType.contains("7z") || mimeType.contains("tar") -> str(R.string.mime_archive)
+            mimeType.contains("android") || mimeType.contains("apk") -> str(R.string.mime_package)
+            else -> str(R.string.file)
         }
     }
 }

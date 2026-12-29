@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.data.repository
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import com.siw.clipboardsync.data.model.Device
 import com.siw.clipboardsync.data.model.DeviceRegistrationRequest
 import com.siw.clipboardsync.data.network.ApiService
@@ -28,9 +30,9 @@ class DeviceRepository @Inject constructor(
                 Result.success(device)
             } else {
                 val errorMessage = if (response.isSuccessful) {
-                    response.body()?.error ?: response.body()?.message ?: "设备注册失败"
+                    response.body()?.error ?: response.body()?.message ?: str(R.string.device_registration_failed)
                 } else {
-                    ApiErrorParser.parseError(response, "设备注册失败")
+                    ApiErrorParser.parseError(response, str(R.string.device_registration_failed))
                 }
                 Result.failure(Exception(errorMessage))
             }
@@ -48,9 +50,9 @@ class DeviceRepository @Inject constructor(
                 Result.success(devices)
             } else {
                 val errorMessage = if (response.isSuccessful) {
-                    response.body()?.error ?: response.body()?.message ?: "获取设备列表失败"
+                    response.body()?.error ?: response.body()?.message ?: str(R.string.could_not_load_devices)
                 } else {
-                    ApiErrorParser.parseError(response, "获取设备列表失败")
+                    ApiErrorParser.parseError(response, str(R.string.could_not_load_devices))
                 }
                 Result.failure(Exception(errorMessage))
             }
@@ -66,7 +68,7 @@ class DeviceRepository @Inject constructor(
             if (response.isSuccessful) {
                 Result.success(Unit)
             } else {
-                val errorMessage = ApiErrorParser.parseError(response, "移除设备失败")
+                val errorMessage = ApiErrorParser.parseError(response, str(R.string.could_not_remove_device))
                 Result.failure(Exception(errorMessage))
             }
         } catch (e: Exception) {

@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.presentation.system
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,15 +38,15 @@ fun SystemStatusScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("System Status") },
+                title = { Text(str(R.string.system_status)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { viewModel.refreshSystemStatus() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = str(R.string.refresh))
                     }
                 }
             )
@@ -71,18 +73,18 @@ fun SystemStatusScreen(
                     // Root Status Card
                     item {
                         SystemStatusCard(
-                            title = "Root Access",
+                            title = str(R.string.root_access),
                             icon = Icons.Default.Lock,
                             status = status.rootStatus.statusText,
                             statusColor = status.rootStatus.statusColor,
                             details = buildList {
-                                add("Root Method" to status.rootStatus.rootMethod.name)
-                                add("Root Accessible" to if (status.rootStatus.isRootAccessible) "Yes" else "No")
-                                add("System Hooks" to if (status.rootStatus.hasSystemHooks) "Available" else "Not Available")
-                                add("Xposed Framework" to if (status.rootStatus.hasXposedFramework) "Available" else "Not Available")
-                                add("Native Access" to if (status.rootStatus.hasNativeAccess) "Available" else "Not Available")
+                                add(str(R.string.root_method) to status.rootStatus.rootMethod.name)
+                                add(str(R.string.root_accessible) to if (status.rootStatus.isRootAccessible) str(R.string.yes) else str(R.string.no))
+                                add(str(R.string.system_hooks) to if (status.rootStatus.hasSystemHooks) str(R.string.available) else str(R.string.not_available))
+                                add(str(R.string.xposed_framework) to if (status.rootStatus.hasXposedFramework) str(R.string.available) else str(R.string.not_available))
+                                add(str(R.string.native_access) to if (status.rootStatus.hasNativeAccess) str(R.string.available) else str(R.string.not_available))
                                 status.rootStatus.suBinaryPath?.let { path ->
-                                    add("SU Binary Path" to path)
+                                    add(str(R.string.su_binary_path) to path)
                                 }
                             }
                         )
@@ -91,21 +93,21 @@ fun SystemStatusScreen(
                     // Monitoring Status Card
                     item {
                         SystemStatusCard(
-                            title = "Clipboard Monitoring",
+                            title = str(R.string.clipboard_monitoring),
                             icon = Icons.Default.Settings,
                             status = status.monitoringStatus.statusText,
                             statusColor = status.monitoringStatus.statusColor,
                             details = buildList {
-                                add("Currently Monitoring" to if (status.monitoringStatus.isMonitoring) "Yes" else "No")
+                                add(str(R.string.monitoring) to if (status.monitoringStatus.isMonitoring) str(R.string.yes) else str(R.string.no))
                                 status.monitoringStatus.currentMethod?.let { method ->
-                                    add("Active Method" to method.name.replace("_", " "))
+                                    add(str(R.string.active_method) to method.name.replace("_", " "))
                                 }
-                                add("Available Methods" to "${status.monitoringStatus.availableMethods.size}")
+                                add(str(R.string.available_methods) to "${status.monitoringStatus.availableMethods.size}")
                             },
                             actions = if (!status.monitoringStatus.isMonitoring) {
-                                listOf("Start Monitoring" to { viewModel.startMonitoring() })
+                                listOf(str(R.string.start_monitoring) to { viewModel.startMonitoring() })
                             } else {
-                                listOf("Stop Monitoring" to { viewModel.stopMonitoring() })
+                                listOf(str(R.string.stop_monitoring) to { viewModel.stopMonitoring() })
                             }
                         )
                     }
@@ -113,27 +115,27 @@ fun SystemStatusScreen(
                     // Connection Status Card
                     item {
                         SystemStatusCard(
-                            title = "WebSocket Connection",
+                            title = str(R.string.server_connection),
                             icon = Icons.Default.Info,
                             status = status.connectionStatus.statusText,
                             statusColor = status.connectionStatus.statusColor,
                             details = buildList {
-                                add("Service Running" to if (status.connectionStatus.isServiceRunning) "Yes" else "No")
-                                add("Sync Status" to status.connectionStatus.syncStatus.name)
+                                add(str(R.string.service_running) to if (status.connectionStatus.isServiceRunning) str(R.string.yes) else str(R.string.no))
+                                add(str(R.string.sync_status) to str(when (status.connectionStatus.syncStatus.name) { "CONNECTED" -> R.string.sync_status_connected; "CONNECTING" -> R.string.sync_status_connecting; "SYNCING" -> R.string.sync_status_syncing; "ERROR" -> R.string.sync_status_error; else -> R.string.sync_status_disconnected }))
                                 status.connectionStatus.lastSyncTime?.let { time ->
-                                    val formatter = SimpleDateFormat("MMM dd, HH:mm:ss", Locale.getDefault())
-                                    add("Last Sync" to formatter.format(Date(time)))
+                                    val formatter = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.MEDIUM)
+                                    add(str(R.string.last_sync) to formatter.format(Date(time)))
                                 }
                                 status.connectionStatus.connectionLatency?.let { latency ->
-                                    add("Latency" to "${latency}ms")
+                                    add(str(R.string.latency) to "${latency}ms")
                                 }
                             },
                             actions = when (status.connectionStatus.syncStatus) {
                                 ClipboardSyncManager.SyncStatus.DISCONNECTED -> {
-                                    listOf("Connect" to { viewModel.connectWebSocket() })
+                                    listOf(str(R.string.connect) to { viewModel.connectWebSocket() })
                                 }
                                 ClipboardSyncManager.SyncStatus.CONNECTED -> {
-                                    listOf("Disconnect" to { viewModel.disconnectWebSocket() })
+                                    listOf(str(R.string.disconnect) to { viewModel.disconnectWebSocket() })
                                 }
                                 else -> emptyList()
                             }
@@ -143,18 +145,18 @@ fun SystemStatusScreen(
                     // Battery Optimization Card
                     item {
                         SystemStatusCard(
-                            title = "Battery Optimization",
+                            title = str(R.string.battery_optimization),
                             icon = Icons.Default.Info,
                             status = status.batteryOptimizationStatus.statusText,
                             statusColor = status.batteryOptimizationStatus.statusColor,
                             details = buildList {
-                                add("Ignoring Battery Optimizations" to if (status.batteryOptimizationStatus.isIgnoringBatteryOptimizations) "Yes" else "No")
-                                add("Power Save Mode" to status.batteryOptimizationStatus.powerSaveMode.name.replace("_", " "))
-                                add("Can Request Exemption" to if (status.batteryOptimizationStatus.canRequestIgnoreBatteryOptimizations) "Yes" else "No")
+                                add(str(R.string.ignoring_battery_optimizations) to if (status.batteryOptimizationStatus.isIgnoringBatteryOptimizations) str(R.string.yes) else str(R.string.no))
+                                add(str(R.string.power_save_mode) to str(when (status.batteryOptimizationStatus.powerSaveMode.name) { "POWER_SAVE" -> R.string.power_save; "ULTRA_POWER_SAVE" -> R.string.power_ultra; else -> R.string.power_normal }))
+                                add(str(R.string.can_request_exemption) to if (status.batteryOptimizationStatus.canRequestIgnoreBatteryOptimizations) str(R.string.yes) else str(R.string.no))
                             },
                             actions = if (!status.batteryOptimizationStatus.isIgnoringBatteryOptimizations && 
                                          status.batteryOptimizationStatus.canRequestIgnoreBatteryOptimizations) {
-                                listOf("Request Battery Exemption" to { viewModel.requestBatteryOptimization() })
+                                listOf(str(R.string.request_exemption) to { viewModel.requestBatteryOptimization() })
                             } else emptyList()
                         )
                     }
@@ -162,21 +164,21 @@ fun SystemStatusScreen(
                     // Permissions Card
                     item {
                         SystemStatusCard(
-                            title = "App Permissions",
+                            title = str(R.string.app_permissions),
                             icon = Icons.Default.Lock,
                             status = status.permissionStatus.statusText,
                             statusColor = status.permissionStatus.statusColor,
                             details = buildList {
-                                add("All Required Permissions" to if (status.permissionStatus.hasRequiredPermissions) "Granted" else "Missing")
-                                add("Accessibility Service" to if (status.permissionStatus.hasAccessibilityPermission) "Enabled" else "Disabled")
-                                add("Notification Permission" to if (status.permissionStatus.hasNotificationPermission) "Granted" else "Not Granted")
-                                add("Boot Permission" to if (status.permissionStatus.hasBootPermission) "Granted" else "Not Granted")
+                                add(str(R.string.required_permissions) to if (status.permissionStatus.hasRequiredPermissions) str(R.string.granted) else str(R.string.missing))
+                                add(str(R.string.accessibility_service) to if (status.permissionStatus.hasAccessibilityPermission) str(R.string.enabled) else str(R.string.disabled))
+                                add(str(R.string.notification_permission) to if (status.permissionStatus.hasNotificationPermission) str(R.string.granted) else str(R.string.not_granted))
+                                add(str(R.string.boot_permission) to if (status.permissionStatus.hasBootPermission) str(R.string.granted) else str(R.string.not_granted))
                                 if (status.permissionStatus.missingPermissions.isNotEmpty()) {
-                                    add("Missing Permissions" to status.permissionStatus.missingPermissions.joinToString(", "))
+                                    add(str(R.string.missing_permissions) to status.permissionStatus.missingPermissions.joinToString(", "))
                                 }
                             },
                             actions = if (!status.permissionStatus.hasAccessibilityPermission) {
-                                listOf("Open Accessibility Settings" to { viewModel.openAccessibilitySettings() })
+                                listOf(str(R.string.open_accessibility_settings) to { viewModel.openAccessibilitySettings() })
                             } else emptyList()
                         )
                     }
@@ -185,25 +187,25 @@ fun SystemStatusScreen(
                     item {
                         val shizukuStatus = status.permissionStatus.shizukuStatus
                         SystemStatusCard(
-                            title = "Shizuku (Advanced Clipboard)",
+                            title = str(R.string.shizuku_advanced_clipboard),
                             icon = Icons.Default.Build,
                             status = shizukuStatus.statusText,
                             statusColor = shizukuStatus.statusColor,
                             details = buildList {
-                                add("Installed" to if (shizukuStatus.isInstalled) "Yes" else "No")
-                                add("Running" to if (shizukuStatus.isRunning) "Yes" else "No")
-                                add("Permission" to if (shizukuStatus.hasPermission) "Granted" else "Not Granted")
+                                add(str(R.string.installed) to if (shizukuStatus.isInstalled) str(R.string.yes) else str(R.string.no))
+                                add(str(R.string.running) to if (shizukuStatus.isRunning) str(R.string.yes) else str(R.string.no))
+                                add(str(R.string.permission) to if (shizukuStatus.hasPermission) str(R.string.granted) else str(R.string.not_granted))
                                 if (shizukuStatus.version > 0) {
-                                    add("Version" to "v${shizukuStatus.version}")
+                                    add(str(R.string.version) to "v${shizukuStatus.version}")
                                 }
                             },
                             actions = buildList {
                                 if (!shizukuStatus.isInstalled) {
-                                    add("Install Shizuku" to { viewModel.openShizukuApp() })
+                                    add(str(R.string.install_shizuku) to { viewModel.openShizukuApp() })
                                 } else if (!shizukuStatus.isRunning) {
-                                    add("Open Shizuku" to { viewModel.openShizukuApp() })
+                                    add(str(R.string.open_shizuku) to { viewModel.openShizukuApp() })
                                 } else if (!shizukuStatus.hasPermission) {
-                                    add("Grant Permission" to { viewModel.requestShizukuPermission() })
+                                    add(str(R.string.grant_permission) to { viewModel.requestShizukuPermission() })
                                 }
                             }
                         )
@@ -212,23 +214,23 @@ fun SystemStatusScreen(
                     // Device Info Card
                     item {
                         SystemStatusCard(
-                            title = "Device Information",
+                            title = str(R.string.device_information),
                             icon = Icons.Default.Phone,
                             status = "${status.deviceInfo.manufacturer} ${status.deviceInfo.deviceModel}",
                             statusColor = SystemStatusColor.NEUTRAL,
                             details = buildList {
-                                add("Android Version" to "${status.deviceInfo.androidVersion} (API ${status.deviceInfo.apiLevel})")
-                                add("Manufacturer" to status.deviceInfo.manufacturer)
-                                add("Model" to status.deviceInfo.deviceModel)
-                                add("Build Type" to status.deviceInfo.buildType)
+                                add(str(R.string.android_version) to "${status.deviceInfo.androidVersion} (API ${status.deviceInfo.apiLevel})")
+                                add(str(R.string.manufacturer) to status.deviceInfo.manufacturer)
+                                add(str(R.string.model) to status.deviceInfo.deviceModel)
+                                add(str(R.string.build_type) to status.deviceInfo.buildType)
                                 status.deviceInfo.kernelVersion?.let { kernel ->
-                                    add("Kernel Version" to kernel)
+                                    add(str(R.string.kernel_version) to kernel)
                                 }
                                 if (status.deviceInfo.totalMemory > 0) {
                                     val totalMemoryMB = status.deviceInfo.totalMemory / (1024 * 1024)
                                     val availableMemoryMB = status.deviceInfo.availableMemory / (1024 * 1024)
                                     val usedMemoryMB = totalMemoryMB - availableMemoryMB
-                                    add("Memory Usage" to "${usedMemoryMB}MB / ${totalMemoryMB}MB (${status.deviceInfo.memoryUsagePercentage.toInt()}%)")
+                                    add(str(R.string.memory_usage) to "${usedMemoryMB}MB / ${totalMemoryMB}MB (${status.deviceInfo.memoryUsagePercentage.toInt()}%)")
                                 }
                             }
                         )
@@ -262,7 +264,7 @@ fun SystemStatusScreen(
                                 IconButton(onClick = { viewModel.clearError() }) {
                                     Icon(
                                         Icons.Default.Close,
-                                        contentDescription = "Dismiss",
+                                        contentDescription = str(R.string.dismiss),
                                         tint = MaterialTheme.colorScheme.onErrorContainer
                                     )
                                 }

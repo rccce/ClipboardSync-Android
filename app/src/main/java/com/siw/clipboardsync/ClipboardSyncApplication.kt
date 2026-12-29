@@ -24,6 +24,7 @@ class ClipboardSyncApplication : Application() {
     private var keepAliveReceiver: KeepAliveReceiver? = null
     
     override fun onCreate() {
+        com.siw.clipboardsync.utils.Strings.init(this)
         super.onCreate()
         instance = this
         

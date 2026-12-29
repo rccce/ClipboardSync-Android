@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.presentation.main
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -148,7 +150,7 @@ class MainViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(isServiceRunning = true)
             } else {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Failed to start service. Check permissions."
+                    errorMessage = str(R.string.could_not_start_the_service)
                 )
             }
         }
@@ -199,13 +201,13 @@ class MainViewModel @Inject constructor(
                 } else {
                     android.util.Log.w("MainViewModel", "Manual sync failed: ${result.exceptionOrNull()?.message}")
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "同步失败: ${result.exceptionOrNull()?.message}"
+                        errorMessage = str(R.string.sync_failed, result.exceptionOrNull()?.message)
                     )
                 }
             } catch (e: Exception) {
                 android.util.Log.e("MainViewModel", "Error during manual sync", e)
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "同步失败: ${e.message}"
+                    errorMessage = str(R.string.sync_failed, e.message)
                 )
             }
         }
@@ -492,7 +494,7 @@ class MainViewModel @Inject constructor(
             try {
                 if (!_uiState.value.hasRequiredPermissions) {
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "Required permissions not granted. Please grant accessibility permission."
+                        errorMessage = str(R.string.missing_permission_please_grant_accessibility)
                     )
                     return@launch
                 }
@@ -508,7 +510,7 @@ class MainViewModel @Inject constructor(
             } catch (e: Exception) {
                 android.util.Log.e("MainViewModel", "Failed to start advanced monitoring", e)
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Failed to start advanced monitoring: ${e.message}"
+                    errorMessage = str(R.string.failed_to_start_monitoring, e.message)
                 )
             }
         }
@@ -523,7 +525,7 @@ class MainViewModel @Inject constructor(
             } catch (e: Exception) {
                 android.util.Log.e("MainViewModel", "Failed to stop advanced monitoring", e)
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Failed to stop advanced monitoring: ${e.message}"
+                    errorMessage = str(R.string.failed_to_stop_monitoring, e.message)
                 )
             }
         }
@@ -570,13 +572,13 @@ class MainViewModel @Inject constructor(
                 } else {
                     android.util.Log.e("MainViewModel", "File download failed: ${result.exceptionOrNull()?.message}")
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "下载失败: ${result.exceptionOrNull()?.message}"
+                        errorMessage = str(R.string.download_failed, result.exceptionOrNull()?.message)
                     )
                 }
             } catch (e: Exception) {
                 android.util.Log.e("MainViewModel", "Error downloading file", e)
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "下载失败: ${e.message}"
+                    errorMessage = str(R.string.download_failed, e.message)
                 )
             }
         }

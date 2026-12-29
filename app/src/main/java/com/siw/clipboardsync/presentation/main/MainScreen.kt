@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.presentation.main
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,11 +60,11 @@ fun MainScreen(
     LaunchedEffect(uiState.fileTransferState) {
         when (val state = uiState.fileTransferState) {
             is FileTransferState.Success -> {
-                snackbarHostState.showSnackbar("下载完成: ${state.fileName}")
+                snackbarHostState.showSnackbar(str(R.string.downloaded, state.fileName))
                 viewModel.clearFileTransferState()
             }
             is FileTransferState.Error -> {
-                snackbarHostState.showSnackbar("下载失败: ${state.error}", duration = SnackbarDuration.Long)
+                snackbarHostState.showSnackbar(str(R.string.download_failed, state.error), duration = SnackbarDuration.Long)
                 viewModel.clearFileTransferState()
             }
             else -> Unit
@@ -79,7 +81,7 @@ fun MainScreen(
         viewModel.copyToClipboard(text)
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar("已复制")
+            snackbarHostState.showSnackbar(str(R.string.copied))
         }
     }
 
@@ -90,11 +92,22 @@ fun MainScreen(
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets(0),
-                title = { Text("剪贴板", style = MaterialTheme.typography.titleLarge) },
+                title = {
+                    Column(Modifier.clickable { showControls = true }) {
+                        Text(str(R.string.clipboard), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            text = monitoringSummary(uiState.currentMonitoringMethod),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                },
                 actions = {
                     ConnectionChip(uiState, onClick = { showControls = true })
                     IconButton(onClick = onNavigateToSystemStatus) {
-                        Icon(Icons.Default.Settings, contentDescription = "系统状态与设置")
+                        Icon(Icons.Default.Settings, contentDescription = str(R.string.system_status_and_settings))
                     }
                 }
             )
@@ -107,7 +120,7 @@ fun MainScreen(
         ) {
             if (!uiState.hasRequiredPermissions) {
                 item {
-                    ActionBanner("需要授予权限才能同步", "去授权") {
+                    ActionBanner(str(R.string.permission_is_needed_to_sync), str(R.string.grant)) {
                         permissionLauncher.launch(uiState.missingPermissions.toTypedArray())
                     }
                 }
@@ -129,7 +142,7 @@ fun MainScreen(
             }
             item {
                 Text(
-                    "历史记录",
+                    str(R.string.history),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp, start = 4.dp)
@@ -144,7 +157,7 @@ fun MainScreen(
             } else if (uiState.clipboardHistory.isEmpty()) {
                 item {
                     Text(
-                        "还没有记录。在任一设备上复制内容后会出现在这里。",
+                        str(R.string.nothing_yet_copy_something_on),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 24.dp)
@@ -181,13 +194,22 @@ fun MainScreen(
     }
 }
 
+private fun monitoringSummary(method: MonitoringMethod?): String = str(
+    when (method) {
+        MonitoringMethod.XPOSED_HOOKS -> R.string.mode_xposed_short
+        MonitoringMethod.SHIZUKU -> R.string.mode_shizuku_short
+        MonitoringMethod.FOREGROUND_SYNC -> R.string.mode_foreground_short
+        null -> R.string.mode_off_short
+    }
+)
+
 @Composable
 private fun ConnectionChip(state: MainUiState, onClick: () -> Unit) {
     val (label, color) = when {
-        !state.hasRequiredPermissions -> "需授权" to MaterialTheme.colorScheme.error
-        state.syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> "已连接" to Color(0xFF2E9E5B)
-        state.syncStatus == ClipboardSyncManager.SyncStatus.CONNECTING -> "连接中" to Color(0xFFE08A00)
-        else -> "未连接" to MaterialTheme.colorScheme.outline
+        !state.hasRequiredPermissions -> str(R.string.no_access) to MaterialTheme.colorScheme.error
+        state.syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> str(R.string.connected) to Color(0xFF2E9E5B)
+        state.syncStatus == ClipboardSyncManager.SyncStatus.CONNECTING -> str(R.string.connecting_2) to Color(0xFFE08A00)
+        else -> str(R.string.offline) to MaterialTheme.colorScheme.outline
     }
     AssistChip(
         onClick = onClick,
@@ -207,17 +229,17 @@ private fun SyncControls(
     val connected = state.syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED ||
         state.syncStatus == ClipboardSyncManager.SyncStatus.CONNECTING
     Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-        SwitchRow("剪贴板同步", "与其他设备实时同步", connected, state.hasRequiredPermissions, onToggleSync)
-        SwitchRow("自动写入收到的内容", "收到后直接放入系统剪贴板", state.autoUpdateClipboard, true, onToggleAutoApply)
+        SwitchRow(str(R.string.clipboard_sync), str(R.string.sync_with_your_other_devices), connected, state.hasRequiredPermissions, onToggleSync)
+        SwitchRow(str(R.string.apply_incoming_content), str(R.string.put_it_on_the_clipboard), state.autoUpdateClipboard, true, onToggleAutoApply)
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         val method = when (state.currentMonitoringMethod) {
-            MonitoringMethod.XPOSED_HOOKS -> "Xposed（后台同步）"
-            MonitoringMethod.SHIZUKU -> "Shizuku（后台同步）"
-            MonitoringMethod.FOREGROUND_SYNC -> "前台模式（打开应用时同步）"
-            null -> "未启动，点按启动"
+            MonitoringMethod.XPOSED_HOOKS -> str(R.string.xposed_background_sync_2)
+            MonitoringMethod.SHIZUKU -> str(R.string.shizuku_background_sync_2)
+            MonitoringMethod.FOREGROUND_SYNC -> str(R.string.foreground_syncs_when_opened)
+            null -> str(R.string.off_tap_to_start)
         }
         ListItem(
-            headlineContent = { Text("监听方式") },
+            headlineContent = { Text(str(R.string.monitoring_method)) },
             supportingContent = { Text(method) },
             modifier = Modifier.clickable {
                 if (!state.isAdvancedMonitoring && state.hasRequiredPermissions) onStartMonitoring() else onOpenStatus()
@@ -244,11 +266,11 @@ private fun CurrentClipboardCard(content: String?, onRefresh: () -> Unit) {
     ) {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("当前剪贴板", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, contentDescription = "刷新") }
+                Text(str(R.string.current_clipboard), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, contentDescription = str(R.string.refresh)) }
             }
             Text(
-                text = content?.take(300)?.takeIf { it.isNotBlank() } ?: "空",
+                text = content?.take(300)?.takeIf { it.isNotBlank() } ?: str(R.string.empty),
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
@@ -276,7 +298,7 @@ private fun HistoryRow(
     Card(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
-                .clickable(onClickLabel = if (isFile) "下载" else "复制", onClick = primaryAction)
+                .clickable(onClickLabel = if (isFile) str(R.string.download) else str(R.string.copy), onClick = primaryAction)
                 .heightIn(min = 64.dp)
                 .padding(start = 16.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -302,7 +324,7 @@ private fun HistoryRow(
                     relativeTime(item.createdAt),
                     item.getDisplayDeviceName(),
                     if (isFile) formatFileSize(item.fileSize ?: 0L) else null,
-                    if (exceedsLimits) "超出限制" else null
+                    if (exceedsLimits) str(R.string.over_the_limit) else null
                 ).joinToString(" · ")
                 Text(
                     text = details,
@@ -320,15 +342,15 @@ private fun HistoryRow(
             }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "更多操作")
+                    Icon(Icons.Default.MoreVert, contentDescription = str(R.string.more_actions))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     if (isFile) {
-                        DropdownMenuItem(text = { Text("下载") }, onClick = { menuOpen = false; onDownload() })
+                        DropdownMenuItem(text = { Text(str(R.string.download)) }, onClick = { menuOpen = false; onDownload() })
                     }
-                    DropdownMenuItem(text = { Text("复制") }, onClick = { menuOpen = false; onCopy() })
+                    DropdownMenuItem(text = { Text(str(R.string.copy)) }, onClick = { menuOpen = false; onCopy() })
                     DropdownMenuItem(
-                        text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                        text = { Text(str(R.string.delete), color = MaterialTheme.colorScheme.error) },
                         onClick = { menuOpen = false; onDelete() }
                     )
                 }
@@ -357,11 +379,11 @@ private fun IncomingBanner(item: ClipboardItem, onApply: () -> Unit, onDismiss: 
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     ) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
-            Text("来自 ${item.getDisplayDeviceName()}", style = MaterialTheme.typography.labelLarge)
+            Text(str(R.string.from, item.getDisplayDeviceName()), style = MaterialTheme.typography.labelLarge)
             Text(item.content.take(100), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("忽略") }
-                TextButton(onClick = onApply) { Text("写入剪贴板") }
+                TextButton(onClick = onDismiss) { Text(str(R.string.ignore)) }
+                TextButton(onClick = onApply) { Text(str(R.string.apply)) }
             }
         }
     }

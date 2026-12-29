@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.monitor.model
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 /**
  * Sealed class hierarchy for comprehensive clipboard monitoring error handling.
  */
@@ -232,25 +234,25 @@ sealed class ClipboardError(
      */
     fun getUserFriendlyMessage(): String {
         return when (this) {
-            is RootAccessLost -> "Root access was lost. Switching to alternative monitoring method."
-            is PermissionDenied -> "Permission required: $permission. Please grant the permission to continue."
-            is SystemHookFailed -> "System-level monitoring failed. Trying alternative method."
-            is ServiceDisconnected -> "Monitoring service disconnected. Attempting to reconnect."
-            is ContentTooLarge -> "Clipboard content is too large to sync (${actualSize / 1024}KB)."
-            is AccessibilityServiceUnavailable -> "Please enable accessibility service for clipboard monitoring."
-            is ShizukuUnavailable -> "Please install and start Shizuku app for clipboard monitoring."
-            is ForegroundServiceFailed -> "Background monitoring service failed. Please restart the app."
-            is NativeLibraryError -> "System library error. This device may not be supported."
-            is XposedFrameworkError -> "Xposed framework error. Switching to alternative method."
-            is UnsupportedContentType -> "This type of clipboard content is not supported."
-            is TimingOptimizationFailed -> "Clipboard timing optimization failed. Using default settings."
-            is MaxRetriesExceeded -> "Operation failed after multiple attempts: $operation."
-            is PollingError -> "Polling monitoring encountered an error: $operation."
-            is NoMonitoringMethodAvailable -> "No clipboard monitoring method is available on this device."
-            is MonitoringMethodUnavailable -> "Monitoring method '$methodName' is not available."
-            is MonitoringMethodFailed -> "Monitoring method '$methodName' failed to start."
-            is AllMonitoringMethodsFailed -> "All clipboard monitoring methods have failed. Please check device compatibility."
-            is UnknownError -> "An unexpected error occurred. Please try again."
+            is RootAccessLost -> str(R.string.root_access_was_lost_switching)
+            is PermissionDenied -> str(R.string.permission_required, permission)
+            is SystemHookFailed -> str(R.string.system_monitoring_failed_trying_another)
+            is ServiceDisconnected -> str(R.string.monitoring_service_disconnected_reconnecting)
+            is ContentTooLarge -> str(R.string.content_is_too_large_to, actualSize / 1024)
+            is AccessibilityServiceUnavailable -> str(R.string.please_enable_the_accessibility_service)
+            is ShizukuUnavailable -> str(R.string.please_install_and_start_shizuku)
+            is ForegroundServiceFailed -> str(R.string.background_service_failed_please_restart)
+            is NativeLibraryError -> str(R.string.system_library_error_the_device)
+            is XposedFrameworkError -> str(R.string.xposed_error_switching_method)
+            is UnsupportedContentType -> str(R.string.this_content_type_is_not)
+            is TimingOptimizationFailed -> str(R.string.timing_optimization_failed_using_defaults)
+            is MaxRetriesExceeded -> str(R.string.failed_after_several_attempts, operation)
+            is PollingError -> str(R.string.polling_error, operation)
+            is NoMonitoringMethodAvailable -> str(R.string.no_monitoring_method_is_available)
+            is MonitoringMethodUnavailable -> str(R.string.monitoring_method_is_not_available, methodName)
+            is MonitoringMethodFailed -> str(R.string.monitoring_method_failed_to_start, methodName)
+            is AllMonitoringMethodsFailed -> str(R.string.all_monitoring_methods_failed)
+            is UnknownError -> str(R.string.something_went_wrong_please_try)
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.utils
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
@@ -35,7 +37,7 @@ object ApiErrorParser {
      * @param defaultMessage 默认错误信息
      * @return 解析后的错误信息
      */
-    fun <T> parseError(response: Response<T>, defaultMessage: String = "请求失败"): String {
+    fun <T> parseError(response: Response<T>, defaultMessage: String = str(R.string.request_failed)): String {
         // 首先尝试从 errorBody 解析
         val errorBody = response.errorBody()
         if (errorBody != null) {
@@ -47,14 +49,14 @@ object ApiErrorParser {
         
         // 如果 errorBody 解析失败，返回 HTTP 状态码相关信息
         return when (response.code()) {
-            400 -> "请求参数错误"
-            401 -> "未授权，请重新登录"
-            403 -> "没有权限执行此操作"
-            404 -> "请求的资源不存在"
-            413 -> "文件过大"
-            500 -> "服务器内部错误"
-            502 -> "网关错误"
-            503 -> "服务暂时不可用"
+            400 -> str(R.string.invalid_request)
+            401 -> str(R.string.please_log_in_again)
+            403 -> str(R.string.you_do_not_have_permission)
+            404 -> str(R.string.not_found)
+            413 -> str(R.string.file_too_large_2)
+            500 -> str(R.string.server_error)
+            502 -> str(R.string.bad_gateway)
+            503 -> str(R.string.service_unavailable)
             else -> "$defaultMessage (${response.code()})"
         }
     }
@@ -101,7 +103,7 @@ object ApiErrorParser {
      * @param defaultMessage 默认错误信息
      * @return Exception 对象
      */
-    fun <T> createException(response: Response<T>, defaultMessage: String = "请求失败"): Exception {
+    fun <T> createException(response: Response<T>, defaultMessage: String = str(R.string.request_failed)): Exception {
         return Exception(parseError(response, defaultMessage))
     }
 }

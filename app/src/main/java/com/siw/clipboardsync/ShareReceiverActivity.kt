@@ -1,5 +1,7 @@
 package com.siw.clipboardsync
 
+import com.siw.clipboardsync.utils.str
+import com.siw.clipboardsync.R
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -71,7 +73,7 @@ class ShareReceiverActivity : ComponentActivity() {
             Intent.ACTION_SEND_MULTIPLE -> handleMultipleShare(intent)
             else -> {
                 Log.w(TAG, "Unknown action: ${intent.action}")
-                Toast.makeText(this, "不支持的分享类型", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, str(R.string.unsupported_share_type), Toast.LENGTH_SHORT).show()
                 finish()
             }
         }
@@ -89,11 +91,11 @@ class ShareReceiverActivity : ComponentActivity() {
             if (text != null) {
                 Log.d(TAG, "Received text content: ${text.take(50)}...")
                 // For text, we could sync it directly, but for now just show a message
-                Toast.makeText(this, "文本内容请使用复制功能同步", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, str(R.string.copy_text_to_sync_it), Toast.LENGTH_SHORT).show()
                 finish()
             } else {
                 Log.w(TAG, "No content in share intent")
-                Toast.makeText(this, "未找到可分享的内容", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, str(R.string.nothing_to_share), Toast.LENGTH_SHORT).show()
                 finish()
             }
         }
@@ -104,7 +106,7 @@ class ShareReceiverActivity : ComponentActivity() {
         
         if (uris.isNullOrEmpty()) {
             Log.w(TAG, "No URIs in multiple share intent")
-            Toast.makeText(this, "未找到可分享的文件", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, str(R.string.no_file_to_share), Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -114,7 +116,7 @@ class ShareReceiverActivity : ComponentActivity() {
         // For now, only upload the first file
         // TODO: Support multiple file upload
         if (uris.size > 1) {
-            Toast.makeText(this, "暂时只支持单文件同步，将同步第一个文件", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, str(R.string.only_one_file_at_a), Toast.LENGTH_SHORT).show()
         }
         
         uploadFile(uris.first())
@@ -132,7 +134,7 @@ class ShareReceiverActivity : ComponentActivity() {
                     Log.d(TAG, "File uploaded successfully: ${item?.fileName}")
                     Toast.makeText(
                         this@ShareReceiverActivity,
-                        "文件已同步: ${item?.fileName ?: "unknown"}",
+                        str(R.string.file_synced, item?.fileName ?: "unknown"),
                         Toast.LENGTH_LONG
                     ).show()
                 } else {
@@ -140,7 +142,7 @@ class ShareReceiverActivity : ComponentActivity() {
                     Log.e(TAG, "File upload failed: $error")
                     Toast.makeText(
                         this@ShareReceiverActivity,
-                        "同步失败: $error",
+                        str(R.string.sync_failed, error),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -148,7 +150,7 @@ class ShareReceiverActivity : ComponentActivity() {
                 Log.e(TAG, "Error uploading file", e)
                 Toast.makeText(
                     this@ShareReceiverActivity,
-                    "同步失败: ${e.message}",
+                    str(R.string.sync_failed, e.message),
                     Toast.LENGTH_LONG
                 ).show()
             } finally {
@@ -189,7 +191,7 @@ fun ShareReceiverScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     Text(
-                        text = "正在同步文件...",
+                        text = str(R.string.syncing_file),
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center
                     )
@@ -197,7 +199,7 @@ fun ShareReceiverScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     
                     Text(
-                        text = "文件将同步到所有已连接的设备",
+                        text = str(R.string.the_file_will_sync_to),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
