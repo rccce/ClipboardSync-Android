@@ -273,10 +273,7 @@ class ClipboardSyncManager @Inject constructor(
                     val currentClipboard = ClipboardUtils.getCurrentClipboardText(context)
                     Log.d(TAG, "Verification - Current clipboard: '$currentClipboard'")
                 }
-                "image" -> {
-                    Log.d(TAG, "Image content sync not yet implemented")
-                }
-                "file" -> {
+                "image", "file" -> {
                     Log.d(TAG, "Handling file sync: ${clipboardItem.fileName}")
                     handleIncomingFileSync(clipboardItem)
                 }

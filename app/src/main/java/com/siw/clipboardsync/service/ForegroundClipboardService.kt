@@ -181,7 +181,7 @@ class ForegroundClipboardService : Service(), DefaultLifecycleObserver {
                 startForeground(
                     NOTIFICATION_ID, 
                     notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
                 )
             } else {
                 startForeground(NOTIFICATION_ID, notification)

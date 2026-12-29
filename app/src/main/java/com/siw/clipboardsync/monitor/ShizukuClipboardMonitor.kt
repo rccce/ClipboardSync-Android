@@ -31,7 +31,7 @@ class ShizukuClipboardMonitor(
     
     companion object {
         private const val TAG = "ShizukuClipboardMonitor"
-        private const val CLIPBOARD_CHECK_INTERVAL_MS = 1500L  // Increased from 1000ms to reduce duplicate checks
+        private const val CLIPBOARD_CHECK_INTERVAL_MS = 500L
         private const val CLIPBOARD_CHANGE_DEBOUNCE_MS = 500L  // Increased from 300ms for better deduplication
         
         // Shizuku permission request code

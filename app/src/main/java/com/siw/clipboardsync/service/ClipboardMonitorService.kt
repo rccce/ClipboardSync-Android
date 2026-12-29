@@ -116,6 +116,15 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
         // Register for app lifecycle changes
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         
+        // Remember remote text so foreground sync does not upload it back
+        serviceScope.launch {
+            clipboardSyncManager.lastSyncedItem.collect { item ->
+                if (item != null && item.contentType == "text") {
+                    lastClipboardHash = DeviceUtils.generateContentHash(item.content)
+                }
+            }
+        }
+        
         // Setup network connectivity monitoring for auto-reconnect
         setupNetworkMonitoring()
         
