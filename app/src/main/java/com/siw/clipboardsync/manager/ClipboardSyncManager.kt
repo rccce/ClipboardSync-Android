@@ -28,7 +28,8 @@ class ClipboardSyncManager @Inject constructor(
     private val clipboardMonitorManager: ClipboardMonitorManager,
     private val migrationManager: com.siw.clipboardsync.monitor.migration.MonitoringMigrationManager,
     private val fileSyncManager: FileSyncManager,
-    private val systemConfigManager: SystemConfigManager
+    private val systemConfigManager: SystemConfigManager,
+    private val deviceRepository: com.siw.clipboardsync.data.repository.DeviceRepository
 ) : ClipboardListener {
     
     companion object {
@@ -123,6 +124,18 @@ class ClipboardSyncManager @Inject constructor(
                 Log.d(TAG, "WebSocket connection started automatically on initialization")
             } else {
                 Log.w(TAG, "Cannot start WebSocket - missing token or device ID")
+            }
+            
+            // Report the current app and OS version, an upgrade does not require a new login
+            if (accessToken != null) {
+                scope.launch {
+                    deviceRepository.registerDevice(
+                        DeviceUtils.generateDeviceId(context),
+                        DeviceUtils.getDeviceName(),
+                        DeviceUtils.getOsVersion(),
+                        DeviceUtils.getAppVersion(context)
+                    ).onFailure { Log.w(TAG, "Failed to report device info: ${it.message}") }
+                }
             }
             
             // Initialize advanced monitoring system
