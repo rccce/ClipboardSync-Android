@@ -1,18 +1,22 @@
 package com.siw.clipboardsync.presentation.main
 
-import android.Manifest
-import android.os.Build
+import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -20,11 +24,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.siw.clipboardsync.data.model.ClipboardItem
 import com.siw.clipboardsync.data.model.FileTransferState
 import com.siw.clipboardsync.manager.ClipboardSyncManager
-import com.siw.clipboardsync.presentation.monitoring.MonitoringStatusIndicator
+import com.siw.clipboardsync.monitor.model.MonitoringMethod
 import com.siw.clipboardsync.utils.MimeTypeMapping
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
+/**
+ * Home: the current clipboard and the history. Connection state sits in the top
+ * bar; the switches live in a bottom sheet behind it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
@@ -33,673 +42,342 @@ fun MainScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    
-    // Permission launcher for Android 13+
+    val scope = rememberCoroutineScope()
+    var showControls by remember { mutableStateOf(false) }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        viewModel.checkPermissions()
-    }
-    
+    ) { viewModel.checkPermissions() }
+
     LaunchedEffect(Unit) {
-        // Request permissions if needed
         if (!uiState.hasRequiredPermissions && uiState.missingPermissions.isNotEmpty()) {
             permissionLauncher.launch(uiState.missingPermissions.toTypedArray())
         }
     }
-    
-    // Refresh service status when returning to the app
-    LaunchedEffect(uiState.syncStatus) {
-        // When sync status changes, refresh the service status to keep UI in sync
-        viewModel.refreshServiceStatus()
-    }
-
+    LaunchedEffect(uiState.syncStatus) { viewModel.refreshServiceStatus() }
     LaunchedEffect(uiState.fileTransferState) {
         when (val state = uiState.fileTransferState) {
             is FileTransferState.Success -> {
-                snackbarHostState.showSnackbar(
-                    message = "下载完成: ${state.fileName}",
-                    duration = SnackbarDuration.Short
-                )
+                snackbarHostState.showSnackbar("下载完成: ${state.fileName}")
                 viewModel.clearFileTransferState()
             }
             is FileTransferState.Error -> {
-                snackbarHostState.showSnackbar(
-                    message = "下载失败: ${state.error}",
-                    duration = SnackbarDuration.Long
-                )
+                snackbarHostState.showSnackbar("下载失败: ${state.error}", duration = SnackbarDuration.Long)
                 viewModel.clearFileTransferState()
             }
             else -> Unit
         }
     }
-    
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let {
+            snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Long)
+            viewModel.clearError()
+        }
+    }
+
+    fun copy(text: String) {
+        viewModel.copyToClipboard(text)
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar("已复制")
+        }
+    }
+
     Scaffold(
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
-        },
+        // The activity's Scaffold already applies the system bar insets
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { 
-                    Text(
-                        text = "ClipboardSync",
-                        style = MaterialTheme.typography.headlineMedium
-                    )
-                },
+                windowInsets = WindowInsets(0),
+                title = { Text("剪贴板", style = MaterialTheme.typography.titleLarge) },
                 actions = {
+                    ConnectionChip(uiState, onClick = { showControls = true })
                     IconButton(onClick = onNavigateToSystemStatus) {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = "System Status",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
+                        Icon(Icons.Default.Settings, contentDescription = "系统状态与设置")
                     }
                 }
             )
         }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp)
-        ) {
-            // Advanced Monitoring Status
-            MonitoringStatusIndicator(
-                isMonitoring = uiState.isAdvancedMonitoring,
-                currentMethod = uiState.currentMonitoringMethod,
-                hasPermissions = uiState.hasRequiredPermissions,
-                onSettingsClick = {
-                    if (!uiState.isAdvancedMonitoring && uiState.hasRequiredPermissions) {
-                        // If monitoring is inactive but permissions are available, start monitoring
-                        viewModel.startAdvancedMonitoring()
-                    } else {
-                        // Otherwise navigate to system status for detailed view
-                        onNavigateToSystemStatus()
-                    }
-                }
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Unified Clipboard Sync Card
-            UnifiedClipboardSyncCard(
-                isServiceRunning = uiState.isServiceRunning,
-                hasPermissions = uiState.hasRequiredPermissions,
-                missingPermissions = uiState.missingPermissions,
-                syncStatus = uiState.syncStatus,
-                autoUpdateEnabled = uiState.autoUpdateClipboard,
-                onToggleWebSocket = viewModel::toggleWebSocketConnection,
-                onToggleAutoUpdate = viewModel::toggleAutoUpdateClipboard,
-                onRequestPermissions = { 
-                    permissionLauncher.launch(uiState.missingPermissions.toTypedArray())
-                }
-            )
-            
-            // Incoming Update Notification
-            uiState.lastIncomingUpdate?.let { incomingItem ->
-                Spacer(modifier = Modifier.height(16.dp))
-                IncomingUpdateCard(
-                    clipboardItem = incomingItem,
-                    onApply = viewModel::applyIncomingUpdate,
-                    onDismiss = viewModel::dismissIncomingUpdate
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Current Clipboard
-            CurrentClipboardCard(
-                currentClipboard = uiState.currentClipboard,
-                onRefresh = { viewModel.refreshClipboardHistory() }
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Clipboard History
-            Text(
-                text = "Recent Clipboard History",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            
-            if (uiState.isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            } else {
-                ClipboardHistoryList(
-                    history = uiState.clipboardHistory,
-                    fileTransferState = uiState.fileTransferState,
-                    onCopyToClipboard = { content -> viewModel.copyToClipboard(content) },
-                    onDeleteItem = { itemId -> viewModel.deleteClipboardItem(itemId) },
-                    onDownloadFile = { item -> viewModel.downloadFile(item) },
-                    isFileExceedsLimits = { item -> viewModel.isFileExceedsLimits(item) }
-                )
-            }
-            
-            // Error message
-            uiState.errorMessage?.let { error ->
-                Spacer(modifier = Modifier.height(16.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = error,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = { viewModel.clearError() }) {
-                            Icon(
-                                Icons.Default.Close,
-                                contentDescription = "Dismiss",
-                                tint = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun UnifiedClipboardSyncCard(
-    isServiceRunning: Boolean,
-    hasPermissions: Boolean,
-    missingPermissions: List<String>,
-    syncStatus: ClipboardSyncManager.SyncStatus,
-    autoUpdateEnabled: Boolean,
-    onToggleWebSocket: () -> Unit,
-    onToggleAutoUpdate: () -> Unit,
-    onRequestPermissions: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = when {
-                !hasPermissions -> MaterialTheme.colorScheme.errorContainer
-                isServiceRunning && syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> MaterialTheme.colorScheme.primaryContainer
-                isServiceRunning -> MaterialTheme.colorScheme.secondaryContainer
-                else -> MaterialTheme.colorScheme.surfaceVariant
-            }
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            // Header with status and main toggle
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = when {
-                                !hasPermissions -> Icons.Default.Warning
-                                isServiceRunning && syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> Icons.Default.CheckCircle
-                                isServiceRunning -> Icons.Default.Refresh
-                                else -> Icons.Default.Warning
-                            },
-                            contentDescription = null,
-                            tint = when {
-                                !hasPermissions -> MaterialTheme.colorScheme.onErrorContainer
-                                isServiceRunning && syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> MaterialTheme.colorScheme.onPrimaryContainer
-                                isServiceRunning -> MaterialTheme.colorScheme.onSecondaryContainer
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = when {
-                                !hasPermissions -> "Clipboard Sync - Permissions Required"
-                                syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> "Clipboard Sync - Connected"
-                                syncStatus == ClipboardSyncManager.SyncStatus.CONNECTING -> "Clipboard Sync - Connecting..."
-                                else -> "Clipboard Sync - Disconnected"
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = when {
-                                !hasPermissions -> MaterialTheme.colorScheme.onErrorContainer
-                                syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> MaterialTheme.colorScheme.onPrimaryContainer
-                                syncStatus == ClipboardSyncManager.SyncStatus.CONNECTING -> MaterialTheme.colorScheme.onSecondaryContainer
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                    }
-                    
-                    Spacer(modifier = Modifier.height(4.dp))
-                    
-                    Text(
-                        text = when {
-                            !hasPermissions -> "Grant permissions to enable clipboard sync"
-                            syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> "Your clipboard is synced across devices"
-                            syncStatus == ClipboardSyncManager.SyncStatus.CONNECTING -> "Connecting to sync server..."
-                            else -> "Connect to sync clipboard across devices"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = when {
-                            !hasPermissions -> MaterialTheme.colorScheme.onErrorContainer
-                            syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> MaterialTheme.colorScheme.onPrimaryContainer
-                            syncStatus == ClipboardSyncManager.SyncStatus.CONNECTING -> MaterialTheme.colorScheme.onSecondaryContainer
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-                
-                // Main control
-                when {
-                    !hasPermissions -> {
-                        Button(
-                            onClick = onRequestPermissions,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error
-                            )
-                        ) {
-                            Text("Grant Permissions")
-                        }
-                    }
-                    else -> {
-                        Switch(
-                            checked = syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED || 
-                                     syncStatus == ClipboardSyncManager.SyncStatus.CONNECTING,
-                            onCheckedChange = { onToggleWebSocket() }
-                        )
-                    }
-                }
-            }
-            
-            // Auto-update toggle (only show when WebSocket is connected)
-            if (syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED && hasPermissions) {
-                Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(
-                    color = when {
-                        syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f)
-                        else -> MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.2f)
-                    }
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Auto-apply incoming updates",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = when {
-                            syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> MaterialTheme.colorScheme.onPrimaryContainer
-                            else -> MaterialTheme.colorScheme.onSecondaryContainer
-                        }
-                    )
-                    Switch(
-                        checked = autoUpdateEnabled,
-                        onCheckedChange = { onToggleAutoUpdate() }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CurrentClipboardCard(
-    currentClipboard: String?,
-    onRefresh: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Current Clipboard",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                
-                IconButton(onClick = onRefresh) {
-                    Icon(
-                        Icons.Default.Refresh,
-                        contentDescription = "Refresh",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            
-            Text(
-                text = currentClipboard?.take(100) ?: "No content",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun ClipboardHistoryList(
-    history: List<ClipboardItem>,
-    fileTransferState: FileTransferState,
-    onCopyToClipboard: (String) -> Unit,
-    onDeleteItem: (String) -> Unit,
-    onDownloadFile: (ClipboardItem) -> Unit,
-    isFileExceedsLimits: (ClipboardItem) -> Boolean
-) {
-    if (history.isEmpty()) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "No clipboard history yet",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    } else {
+    ) { padding ->
         LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(history) { item ->
-                ClipboardHistoryItem(
-                    item = item,
-                    fileTransferState = fileTransferState,
-                    onCopy = { onCopyToClipboard(item.content) },
-                    onDelete = { onDeleteItem(item.id) },
-                    onDownload = { onDownloadFile(item) },
-                    exceedsLimits = isFileExceedsLimits(item)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ClipboardHistoryItem(
-    item: ClipboardItem,
-    fileTransferState: FileTransferState,
-    onCopy: () -> Unit,
-    onDelete: () -> Unit,
-    onDownload: () -> Unit,
-    exceedsLimits: Boolean
-) {
-    val isFile = item.isFile() || item.isImage()
-    val isDownloading = fileTransferState is FileTransferState.Downloading && 
-                        fileTransferState.fileName == item.fileName
-    
-    Card(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // File icon for file items
-                    if (isFile) {
-                        val mimeType = item.mimeType ?: MimeTypeMapping.getMimeTypeFromFileName(item.fileName ?: "")
-                        val iconRes = MimeTypeMapping.getIconForMimeType(mimeType)
-                        Icon(
-                            painter = painterResource(id = iconRes),
-                            contentDescription = "File type icon",
-                            modifier = Modifier.size(40.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                    }
-                    
-                    Column(modifier = Modifier.weight(1f)) {
-                        if (isFile) {
-                            // File name
-                            Text(
-                                text = item.fileName ?: item.content.take(50),
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            
-                            Spacer(modifier = Modifier.height(2.dp))
-                            
-                            // File size and type
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val fileSize = item.fileSize ?: 0L
-                                Text(
-                                    text = formatFileSize(fileSize),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                
-                                val mimeType = item.mimeType
-                                if (!mimeType.isNullOrEmpty()) {
-                                    Text(
-                                        text = " • ${MimeTypeMapping.getDisplayName(mimeType)}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                
-                                // Show warning if file exceeds limits
-                                if (exceedsLimits) {
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Icon(
-                                        Icons.Default.Warning,
-                                        contentDescription = "Exceeds limits",
-                                        modifier = Modifier.size(14.dp),
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                            }
-                        } else {
-                            // Text content
-                            Text(
-                                text = item.content.take(100),
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        
-                        Spacer(modifier = Modifier.height(4.dp))
-                        
-                        // Timestamp and device info
-                        Text(
-                            text = "${formatDate(item.createdAt)} • ${item.getDisplayDeviceName()}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                
-                // Action buttons
-                Row {
-                    // Download button for file items
-                    if (isFile) {
-                        if (isDownloading) {
-                            // Show progress indicator while downloading
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            IconButton(onClick = onDownload) {
-                                Icon(
-                                    Icons.Default.ArrowDropDown,
-                                    contentDescription = "Download",
-                                    tint = if (exceedsLimits) 
-                                        MaterialTheme.colorScheme.error 
-                                    else 
-                                        MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-                    
-                    // Copy button
-                    IconButton(onClick = onCopy) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "Copy",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    
-                    // Delete button
-                    IconButton(onClick = onDelete) {
-                        Icon(
-                            Icons.Default.Delete,
-                            contentDescription = "Delete",
-                            tint = MaterialTheme.colorScheme.error
-                        )
+            if (!uiState.hasRequiredPermissions) {
+                item {
+                    ActionBanner("需要授予权限才能同步", "去授权") {
+                        permissionLauncher.launch(uiState.missingPermissions.toTypedArray())
                     }
                 }
             }
-            
-            // Show download progress bar if downloading this file
-            if (isDownloading) {
-                val downloadingState = fileTransferState as FileTransferState.Downloading
-                Spacer(modifier = Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { downloadingState.progress },
-                    modifier = Modifier.fillMaxWidth(),
+            uiState.lastIncomingUpdate?.let { incoming ->
+                item {
+                    IncomingBanner(
+                        item = incoming,
+                        onApply = viewModel::applyIncomingUpdate,
+                        onDismiss = viewModel::dismissIncomingUpdate
+                    )
+                }
+            }
+            item {
+                CurrentClipboardCard(
+                    content = uiState.currentClipboard,
+                    onRefresh = { viewModel.refreshClipboardHistory() }
                 )
+            }
+            item {
                 Text(
-                    text = "下载中... ${(downloadingState.progress * 100).toInt()}%",
-                    style = MaterialTheme.typography.bodySmall,
+                    "历史记录",
+                    style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(top = 12.dp, start = 4.dp)
                 )
             }
+            if (uiState.isLoading) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+            } else if (uiState.clipboardHistory.isEmpty()) {
+                item {
+                    Text(
+                        "还没有记录。在任一设备上复制内容后会出现在这里。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 24.dp)
+                    )
+                }
+            } else {
+                items(uiState.clipboardHistory) { item ->
+                    HistoryRow(
+                        item = item,
+                        transfer = uiState.fileTransferState,
+                        exceedsLimits = viewModel.isFileExceedsLimits(item),
+                        onCopy = { copy(item.content) },
+                        onDownload = { viewModel.downloadFile(item) },
+                        onDelete = { viewModel.deleteClipboardItem(item.id) }
+                    )
+                }
+            }
+        }
+    }
+
+    if (showControls) {
+        ModalBottomSheet(onDismissRequest = { showControls = false }) {
+            SyncControls(
+                state = uiState,
+                onToggleSync = viewModel::toggleWebSocketConnection,
+                onToggleAutoApply = viewModel::toggleAutoUpdateClipboard,
+                onStartMonitoring = viewModel::startAdvancedMonitoring,
+                onOpenStatus = {
+                    showControls = false
+                    onNavigateToSystemStatus()
+                }
+            )
         }
     }
 }
 
-/**
- * Format file size to human readable string
- */
-private fun formatFileSize(size: Long): String {
-    return when {
-        size < 1024 -> "$size B"
-        size < 1024 * 1024 -> "${size / 1024} KB"
-        size < 1024 * 1024 * 1024 -> String.format("%.1f MB", size / (1024.0 * 1024.0))
-        else -> String.format("%.2f GB", size / (1024.0 * 1024.0 * 1024.0))
+@Composable
+private fun ConnectionChip(state: MainUiState, onClick: () -> Unit) {
+    val (label, color) = when {
+        !state.hasRequiredPermissions -> "需授权" to MaterialTheme.colorScheme.error
+        state.syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED -> "已连接" to Color(0xFF2E9E5B)
+        state.syncStatus == ClipboardSyncManager.SyncStatus.CONNECTING -> "连接中" to Color(0xFFE08A00)
+        else -> "未连接" to MaterialTheme.colorScheme.outline
     }
+    AssistChip(
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = { Box(Modifier.size(8.dp).clip(CircleShape).background(color)) }
+    )
 }
 
-private fun formatDate(dateString: String): String {
-    return try {
-        val inputFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.getDefault())
-        val outputFormat = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
-        val date = inputFormat.parse(dateString)
-        outputFormat.format(date ?: Date())
-    } catch (e: Exception) {
-        dateString.take(16) // Fallback to first 16 characters
+@Composable
+private fun SyncControls(
+    state: MainUiState,
+    onToggleSync: () -> Unit,
+    onToggleAutoApply: () -> Unit,
+    onStartMonitoring: () -> Unit,
+    onOpenStatus: () -> Unit
+) {
+    val connected = state.syncStatus == ClipboardSyncManager.SyncStatus.CONNECTED ||
+        state.syncStatus == ClipboardSyncManager.SyncStatus.CONNECTING
+    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        SwitchRow("剪贴板同步", "与其他设备实时同步", connected, state.hasRequiredPermissions, onToggleSync)
+        SwitchRow("自动写入收到的内容", "收到后直接放入系统剪贴板", state.autoUpdateClipboard, true, onToggleAutoApply)
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        val method = when (state.currentMonitoringMethod) {
+            MonitoringMethod.XPOSED_HOOKS -> "Xposed（后台同步）"
+            MonitoringMethod.SHIZUKU -> "Shizuku（后台同步）"
+            MonitoringMethod.FOREGROUND_SYNC -> "前台模式（打开应用时同步）"
+            null -> "未启动，点按启动"
+        }
+        ListItem(
+            headlineContent = { Text("监听方式") },
+            supportingContent = { Text(method) },
+            modifier = Modifier.clickable {
+                if (!state.isAdvancedMonitoring && state.hasRequiredPermissions) onStartMonitoring() else onOpenStatus()
+            }
+        )
     }
 }
 
 @Composable
-private fun IncomingUpdateCard(
-    clipboardItem: ClipboardItem,
-    onApply: () -> Unit,
-    onDismiss: () -> Unit
-) {
+private fun SwitchRow(title: String, subtitle: String, checked: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = { onToggle() }, enabled = enabled) },
+        modifier = Modifier.clickable(enabled = enabled, onClick = onToggle)
+    )
+}
+
+@Composable
+private fun CurrentClipboardCard(content: String?, onRefresh: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
-        )
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Default.Notifications,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "New clipboard update",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
+        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("当前剪贴板", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, contentDescription = "刷新") }
             }
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
             Text(
-                text = "From: ${clipboardItem.getDisplayDeviceName()}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                text = content?.take(300)?.takeIf { it.isNotBlank() } ?: "空",
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = 12.dp)
             )
-            
-            Spacer(modifier = Modifier.height(4.dp))
-            
-            Text(
-                text = clipboardItem.content.take(100) + if (clipboardItem.content.length > 100) "..." else "",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(onClick = onDismiss) {
-                    Text("Dismiss")
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(
+    item: ClipboardItem,
+    transfer: FileTransferState,
+    exceedsLimits: Boolean,
+    onCopy: () -> Unit,
+    onDownload: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val isFile = item.isFile() || item.isImage()
+    val downloading = (transfer as? FileTransferState.Downloading)?.takeIf { it.fileName == item.fileName }
+    var menuOpen by remember { mutableStateOf(false) }
+    // Tapping the row does the main thing: copy text, download a file
+    val primaryAction = if (isFile) onDownload else onCopy
+
+    Card(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .clickable(onClickLabel = if (isFile) "下载" else "复制", onClick = primaryAction)
+                .heightIn(min = 64.dp)
+                .padding(start = 16.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (isFile) {
+                val mime = item.mimeType ?: MimeTypeMapping.getMimeTypeFromFileName(item.fileName ?: "")
+                Icon(
+                    painter = painterResource(MimeTypeMapping.getIconForMimeType(mime)),
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = if (isFile) item.fileName ?: item.content else item.content.take(200),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val details = listOfNotNull(
+                    relativeTime(item.createdAt),
+                    item.getDisplayDeviceName(),
+                    if (isFile) formatFileSize(item.fileSize ?: 0L) else null,
+                    if (exceedsLimits) "超出限制" else null
+                ).joinToString(" · ")
+                Text(
+                    text = details,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (exceedsLimits) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (downloading != null) {
+                    LinearProgressIndicator(
+                        progress = { downloading.progress },
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                    )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = onApply) {
-                    Text("Apply to Clipboard")
+            }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "更多操作")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    if (isFile) {
+                        DropdownMenuItem(text = { Text("下载") }, onClick = { menuOpen = false; onDownload() })
+                    }
+                    DropdownMenuItem(text = { Text("复制") }, onClick = { menuOpen = false; onCopy() })
+                    DropdownMenuItem(
+                        text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                        onClick = { menuOpen = false; onDelete() }
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ActionBanner(message: String, action: String, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(message, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = onClick) { Text(action) }
+        }
+    }
+}
+
+@Composable
+private fun IncomingBanner(item: ClipboardItem, onApply: () -> Unit, onDismiss: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+            Text("来自 ${item.getDisplayDeviceName()}", style = MaterialTheme.typography.labelLarge)
+            Text(item.content.take(100), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text("忽略") }
+                TextButton(onClick = onApply) { Text("写入剪贴板") }
+            }
+        }
+    }
+}
+
+private fun formatFileSize(size: Long): String = when {
+    size < 1024 -> "$size B"
+    size < 1024 * 1024 -> "${size / 1024} KB"
+    else -> String.format(Locale.getDefault(), "%.1f MB", size / (1024.0 * 1024.0))
+}
+
+/** Server timestamps look like 2026-12-29T19:31:02.123456+08:00. */
+private fun relativeTime(value: String): String = try {
+    val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
+    val time = format.parse(value.replace(Regex("\\.\\d+"), ""))!!.time
+    DateUtils.getRelativeTimeSpanString(time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+} catch (e: Exception) {
+    value.take(16).replace('T', ' ')
 }
