@@ -3,6 +3,5 @@
     <!-- LSPosed scope: only hook system framework -->
     <string-array name="xposed_scope">
         <item>android</item>
-        <item>com.siw.clipboardsync</item>
     </string-array>
 </resources>

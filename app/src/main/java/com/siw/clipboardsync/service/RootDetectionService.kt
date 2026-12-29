@@ -283,9 +283,9 @@ class RootDetectionService @Inject constructor(
      * 2. Device must be rebooted after enabling
      * 3. The framework must be actively running
      */
-    private fun checkXposedFramework(): Boolean {
-        // The module hooked our process, no other evidence is needed
-        if (com.siw.clipboardsync.monitor.xposed.XposedModuleStatus.isActive()) {
+    private suspend fun checkXposedFramework(): Boolean {
+        // A reply from the module is proof enough
+        if (com.siw.clipboardsync.monitor.xposed.XposedModuleStatus.refresh(context)) {
             return true
         }
         

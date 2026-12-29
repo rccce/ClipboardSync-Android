@@ -40,17 +40,6 @@ class ClipboardHookEntry : IXposedHookLoadPackage {
     }
     
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
-        // In our own process, report that the module is enabled
-        if (lpparam.packageName == APP_PACKAGE) {
-            XposedHelpers.findAndHookMethod(
-                XposedModuleStatus::class.java.name,
-                lpparam.classLoader,
-                "isActive",
-                de.robv.android.xposed.XC_MethodReplacement.returnConstant(true)
-            )
-            return
-        }
-        
         // Only hook the system server
         if (lpparam.packageName != TARGET_PACKAGE) {
             return
@@ -110,6 +99,7 @@ class ClipboardHookEntry : IXposedHookLoadPackage {
                             for (arg in param.args) {
                                 if (arg is Context) {
                                     systemContext = arg
+                                    registerStatusReceiver(arg)
                                     XposedBridge.log("$TAG: Got system context from constructor arg")
                                     return
                                 }
@@ -119,6 +109,7 @@ class ClipboardHookEntry : IXposedHookLoadPackage {
                             val context = getContextFromService(param.thisObject)
                             if (context != null) {
                                 systemContext = context
+                                registerStatusReceiver(context)
                                 XposedBridge.log("$TAG: Got system context from service field")
                             }
                         } catch (e: Throwable) {
@@ -131,6 +122,42 @@ class ClipboardHookEntry : IXposedHookLoadPackage {
         } catch (e: Throwable) {
             XposedBridge.log("$TAG: Error hooking constructors: ${e.message}")
         }
+    }
+    
+    @Volatile
+    private var statusReceiverScheduled = false
+    
+    /**
+     * Answers the app's "is the module active" ping. ClipboardService is created
+     * before broadcasts are available, so registration is retried until it works.
+     */
+    private fun registerStatusReceiver(context: Context) {
+        if (statusReceiverScheduled) return
+        statusReceiverScheduled = true
+        
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        var attempts = 0
+        handler.post(object : Runnable {
+            override fun run() {
+                try {
+                    val receiver = object : android.content.BroadcastReceiver() {
+                        override fun onReceive(c: Context, intent: android.content.Intent) {
+                            resultCode = XposedModuleStatus.RESULT_ACTIVE
+                        }
+                    }
+                    val filter = android.content.IntentFilter(XposedModuleStatus.ACTION_PING)
+                    if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+                    } else {
+                        context.registerReceiver(receiver, filter)
+                    }
+                    XposedBridge.log("$TAG: Status receiver registered")
+                } catch (e: Throwable) {
+                    if (++attempts < 30) handler.postDelayed(this, 5000)
+                    else XposedBridge.log("$TAG: Failed to register status receiver: ${e.message}")
+                }
+            }
+        })
     }
     
     private fun hookSetPrimaryClip(clipboardServiceClass: Class<*>) {
