@@ -13,6 +13,9 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import rikka.shizuku.Shizuku
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
@@ -65,6 +68,31 @@ class ClipboardMonitorManager @Inject constructor(
     private var currentFallbackIndex = 0
     private var fallbackJob: Job? = null
     
+    private val reevaluateMutex = Mutex()
+    
+    // Shizuku delivers its binder asynchronously after process start, and the user
+    // may grant permission later, so the chosen method has to be re-evaluated.
+    private val shizukuBinderListener = Shizuku.OnBinderReceivedListener { reevaluateStrategy() }
+    private val shizukuPermissionListener =
+        Shizuku.OnRequestPermissionResultListener { _, _ -> reevaluateStrategy() }
+    
+    /**
+     * Switches to a better method if one has become available since monitoring started.
+     */
+    fun reevaluateStrategy() {
+        managerScope.launch {
+            reevaluateMutex.withLock {
+                if (!_isMonitoring.value) return@withLock
+                val best = strategyFactory.selectOptimalStrategy() ?: return@withLock
+                // Only upgrade: never drop a method that is already running
+                if (best.priority > (_currentStrategy.value?.priority ?: Int.MIN_VALUE)) {
+                    Log.i(TAG, "Switching from ${_currentMethod.value} to ${best.method}")
+                    startMonitoringWithStrategy(best)
+                }
+            }
+        }
+    }
+    
     /**
      * Initializes the monitor manager and prepares monitoring strategies.
      */
@@ -89,6 +117,12 @@ class ClipboardMonitorManager @Inject constructor(
             fallbackChain = strategyFactory.createFallbackChain()
             currentFallbackIndex = 0
             
+            try {
+                Shizuku.addBinderReceivedListenerSticky(shizukuBinderListener)
+                Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to register Shizuku listeners: ${e.message}")
+            }
             Log.i(TAG, "Monitor manager initialized with ${fallbackChain.size} available strategies")
             
         } catch (e: Exception) {
@@ -147,6 +181,9 @@ class ClipboardMonitorManager @Inject constructor(
             if (!success) {
                 // If optimal strategy fails, try fallback chain
                 startFallbackChain()
+            } else {
+                // Shizuku may have connected while this strategy was starting
+                reevaluateStrategy()
             }
             
         } catch (e: Exception) {

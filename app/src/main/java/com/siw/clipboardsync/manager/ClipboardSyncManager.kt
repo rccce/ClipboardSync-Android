@@ -621,6 +621,14 @@ class ClipboardSyncManager @Inject constructor(
     }
     
     /**
+     * Pick up a monitoring method that became available, e.g. permission granted
+     * in another app.
+     */
+    fun reevaluateMonitoringMethod() {
+        clipboardMonitorManager.reevaluateStrategy()
+    }
+    
+    /**
      * Disable advanced clipboard monitoring
      */
     suspend fun disableAdvancedMonitoring() {

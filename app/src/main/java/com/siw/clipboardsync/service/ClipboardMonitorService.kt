@@ -301,6 +301,9 @@ class ClipboardMonitorService : Service(), DefaultLifecycleObserver {
         super<DefaultLifecycleObserver>.onStart(owner)
         val wasInBackground = !isAppInForeground
         isAppInForeground = true
+        if (isInitialized) {
+            clipboardSyncManager.reevaluateMonitoringMethod()
+        }
         Log.d(TAG, "App moved to foreground, wasInBackground=$wasInBackground, method=$currentMonitoringMethod")
         
         // If using FOREGROUND_SYNC mode, sync clipboard now

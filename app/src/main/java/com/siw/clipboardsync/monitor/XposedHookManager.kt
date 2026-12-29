@@ -76,6 +76,9 @@ class XposedHookManager @Inject constructor(
      */
     fun isAvailable(): Boolean {
         return try {
+            if (com.siw.clipboardsync.monitor.xposed.XposedModuleStatus.isActive()) {
+                return true
+            }
             val frameworkType = detectXposedFramework()
             if (frameworkType == XposedFrameworkType.NONE) {
                 Log.d(TAG, "No Xposed framework detected")

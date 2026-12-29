@@ -284,6 +284,11 @@ class RootDetectionService @Inject constructor(
      * 3. The framework must be actively running
      */
     private fun checkXposedFramework(): Boolean {
+        // The module hooked our process, no other evidence is needed
+        if (com.siw.clipboardsync.monitor.xposed.XposedModuleStatus.isActive()) {
+            return true
+        }
+        
         // First check if any Xposed framework is installed
         val isInstalled = isXposedFrameworkInstalled()
         if (!isInstalled) {

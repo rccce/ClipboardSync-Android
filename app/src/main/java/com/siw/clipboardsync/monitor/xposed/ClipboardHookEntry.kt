@@ -40,6 +40,17 @@ class ClipboardHookEntry : IXposedHookLoadPackage {
     }
     
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
+        // In our own process, report that the module is enabled
+        if (lpparam.packageName == APP_PACKAGE) {
+            XposedHelpers.findAndHookMethod(
+                XposedModuleStatus::class.java.name,
+                lpparam.classLoader,
+                "isActive",
+                de.robv.android.xposed.XC_MethodReplacement.returnConstant(true)
+            )
+            return
+        }
+        
         // Only hook the system server
         if (lpparam.packageName != TARGET_PACKAGE) {
             return
