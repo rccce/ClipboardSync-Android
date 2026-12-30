@@ -52,6 +52,9 @@ class ClipboardSyncManager @Inject constructor(
     
     // Deduplication mechanism to prevent sync loops and duplicate uploads
     private val recentlySyncedContent = mutableSetOf<String>()
+    // Text last received from another device. It may be read back long after the
+    // time window below, for example when the app returns to the foreground.
+    @Volatile private var lastReceivedText: String? = null
     private val syncedContentTimestamps = mutableMapOf<String, Long>()
     private val SYNC_DEDUPLICATION_WINDOW_MS = 10000L // 10 seconds (increased for Shizuku polling mode)
     
@@ -274,6 +277,9 @@ class ClipboardSyncManager @Inject constructor(
             // This prevents the Xposed/Root hook from re-syncing the same content
             // when it detects the clipboard change we're about to make
             markContentAsSynced(clipboardItem.content)
+            if (clipboardItem.contentType == "text") {
+                lastReceivedText = normalizeText(clipboardItem.content)
+            }
             
             // Update local clipboard
             when (clipboardItem.contentType) {
@@ -328,6 +334,8 @@ class ClipboardSyncManager @Inject constructor(
         }
     }
     
+    private fun normalizeText(text: String): String = text.replace("\r\n", "\n")
+
     /**
      * Mark content as recently synced to prevent upload loops
      */
@@ -350,6 +358,12 @@ class ClipboardSyncManager @Inject constructor(
      * Check if content was recently synced from another device
      */
     private fun isRecentlySynced(content: String): Boolean {
+        if (normalizeText(content) == lastReceivedText) {
+            Log.i(TAG, "Content is what another device sent, skipping re-upload")
+            return true
+        }
+        // The user copied something else, so copying the old text again is intentional
+        lastReceivedText = null
         val contentHash = content.hashCode().toString()
         val currentTime = System.currentTimeMillis()
         
