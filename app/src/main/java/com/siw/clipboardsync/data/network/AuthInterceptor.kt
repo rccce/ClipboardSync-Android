@@ -4,6 +4,8 @@ import android.util.Log
 import com.siw.clipboardsync.data.local.TokenManager
 import kotlinx.coroutines.runBlocking
 import okhttp3.*
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import com.siw.clipboardsync.utils.ServerConfig
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,7 +30,8 @@ class AuthInterceptor @Inject constructor(
             url.contains("/auth/register") || 
             url.contains("/auth/refresh") ||
             url.contains("/health") ||
-            url.contains("r2.cloudflarestorage.com")) {  // Skip presigned R2 URLs
+            // The token is for our server only, never for file storage hosts
+            request.url.host != ServerConfig.url.toHttpUrl().host) {
             return chain.proceed(request)
         }
         

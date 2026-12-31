@@ -2,6 +2,7 @@ package com.siw.clipboardsync.presentation.auth
 
 import com.siw.clipboardsync.utils.str
 import com.siw.clipboardsync.R
+import com.siw.clipboardsync.utils.ServerConfig
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -24,6 +25,7 @@ fun LoginScreen(
     onLoginSuccess: () -> Unit,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
+    var server by remember { mutableStateOf(ServerConfig.url) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -50,6 +52,10 @@ fun LoginScreen(
             modifier = Modifier.padding(bottom = 32.dp)
         )
         
+        ServerField(server) { server = it }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
@@ -83,7 +89,7 @@ fun LoginScreen(
         Button(
             onClick = { 
                 viewModel.clearError()
-                viewModel.login(email, password) 
+                if (viewModel.useServer(server)) viewModel.login(email, password) 
             },
             modifier = Modifier.fillMaxWidth(),
             enabled = !uiState.isLoading && email.isNotBlank() && password.isNotBlank()

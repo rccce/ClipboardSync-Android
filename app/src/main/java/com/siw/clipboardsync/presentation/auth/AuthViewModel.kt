@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.siw.clipboardsync.data.repository.AuthRepository
 import com.siw.clipboardsync.data.repository.DeviceRepository
 import com.siw.clipboardsync.utils.DeviceUtils
+import com.siw.clipboardsync.utils.ServerConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,17 @@ class AuthViewModel @Inject constructor(
     
     val isLoggedIn = authRepository.isLoggedIn
     
+    /** Saves the server typed on screen; false, with an error shown, if it is unusable. */
+    fun useServer(input: String): Boolean {
+        val url = ServerConfig.normalize(input)
+        if (url == null) {
+            _uiState.value = _uiState.value.copy(errorMessage = str(R.string.invalid_server_address))
+            return false
+        }
+        ServerConfig.save(url)
+        return true
+    }
+
     fun login(email: String, password: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)

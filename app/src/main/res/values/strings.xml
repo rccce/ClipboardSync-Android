@@ -297,4 +297,6 @@
     <string name="power_normal">Off</string>
     <string name="power_save">Power save</string>
     <string name="power_ultra">Ultra power save</string>
+    <string name="server_address">Server address</string>
+    <string name="invalid_server_address">Enter an https:// server address</string>
 </resources>

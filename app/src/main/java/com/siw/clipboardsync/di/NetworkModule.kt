@@ -1,5 +1,7 @@
 package com.siw.clipboardsync.di
 
+import com.siw.clipboardsync.data.network.ServerUrlInterceptor
+import com.siw.clipboardsync.utils.ServerConfig
 import com.siw.clipboardsync.data.network.ApiService
 import com.siw.clipboardsync.data.network.AuthInterceptor
 import dagger.Module
@@ -17,7 +19,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
     
-    private const val BASE_URL = "https://clip.blueer.de/"
+    private const val BASE_URL = "${ServerConfig.DEFAULT_URL}/"
     
     @Provides
     @Singleton
@@ -34,6 +36,7 @@ object NetworkModule {
         loggingInterceptor: HttpLoggingInterceptor
     ): OkHttpClient {
         return OkHttpClient.Builder()
+            .addInterceptor(ServerUrlInterceptor()) // first, so the others see the real address
             .addInterceptor(authInterceptor)
             .addInterceptor(loggingInterceptor)
             .connectTimeout(30, TimeUnit.SECONDS)

@@ -2,6 +2,7 @@ package com.siw.clipboardsync.presentation.auth
 
 import com.siw.clipboardsync.utils.str
 import com.siw.clipboardsync.R
+import com.siw.clipboardsync.utils.ServerConfig
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -24,6 +25,7 @@ fun RegisterScreen(
     onRegisterSuccess: () -> Unit,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
+    var server by remember { mutableStateOf(ServerConfig.url) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -58,6 +60,10 @@ fun RegisterScreen(
             modifier = Modifier.padding(bottom = 32.dp)
         )
         
+        ServerField(server) { server = it }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
@@ -116,7 +122,7 @@ fun RegisterScreen(
         Button(
             onClick = { 
                 viewModel.clearError()
-                viewModel.register(email, password) 
+                if (viewModel.useServer(server)) viewModel.register(email, password) 
             },
             modifier = Modifier.fillMaxWidth(),
             enabled = !uiState.isLoading && isFormValid

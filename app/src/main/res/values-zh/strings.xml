@@ -296,4 +296,6 @@
     <string name="power_normal">未开启</string>
     <string name="power_save">省电</string>
     <string name="power_ultra">超级省电</string>
+    <string name="server_address">服务器地址</string>
+    <string name="invalid_server_address">请输入 https:// 开头的服务器地址</string>
 </resources>

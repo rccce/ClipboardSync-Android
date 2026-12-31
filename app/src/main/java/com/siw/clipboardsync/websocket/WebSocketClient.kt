@@ -80,7 +80,7 @@ class WebSocketClient @Inject constructor(
     /**
      * Connect to WebSocket server
      */
-    fun connect(accessToken: String, userId: String, deviceId: String, baseUrl: String = "wss://clip.blueer.de") {
+    fun connect(accessToken: String, userId: String, deviceId: String, baseUrl: String = com.siw.clipboardsync.utils.ServerConfig.webSocketUrl) {
         if (isConnecting || isConnected()) {
             Log.d(TAG, "Already connecting or connected")
             return

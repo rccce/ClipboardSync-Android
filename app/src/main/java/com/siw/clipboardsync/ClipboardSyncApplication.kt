@@ -25,6 +25,7 @@ class ClipboardSyncApplication : Application() {
     
     override fun onCreate() {
         com.siw.clipboardsync.utils.Strings.init(this)
+        com.siw.clipboardsync.utils.ServerConfig.init(this)
         super.onCreate()
         instance = this
         
